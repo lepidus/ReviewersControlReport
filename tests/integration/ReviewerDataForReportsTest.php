@@ -92,6 +92,29 @@ class ReviewerDataForReportsTest extends ReviewersControlReportTestCase
         $this->assertEquals($expectedPersonalData, $reviewerPersonalData);
     }
 
+    public function testPersonalDataLeftEmptyInTheRequestedLocaleFallsBackToAnotherTranslation()
+    {
+        $form = new ReviewersControlReportForm(null, 'en', ['en']);
+        $this->giveTheUserAnEmptyTranslation('givenName', 'pt_BR');
+        $this->giveTheUserAnEmptyTranslation('familyName', 'pt_BR');
+        $this->giveTheUserAnEmptyTranslation('affiliation', 'pt_BR');
+
+        $reviewerPersonalData = $form->getReviewerPersonalData($this->reviewerId, 'pt_BR');
+
+        $this->assertEquals($this->givenName . ' ' . $this->familyName, $reviewerPersonalData[0]);
+        $this->assertEquals($this->affiliation, $reviewerPersonalData[2]);
+    }
+
+    private function giveTheUserAnEmptyTranslation(string $settingName, string $locale): void
+    {
+        DB::table('user_settings')->insert([
+            'user_id' => $this->reviewerId,
+            'locale' => $locale,
+            'setting_name' => $settingName,
+            'setting_value' => '',
+        ]);
+    }
+
     public function testDisabledReviewerRemainsAvailableToBothReportsAndGrid()
     {
         $reviewer = Repo::user()->get($this->reviewerId);

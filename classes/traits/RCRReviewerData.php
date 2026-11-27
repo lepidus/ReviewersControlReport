@@ -3,7 +3,6 @@
 namespace APP\plugins\generic\reviewersControlReport\classes\traits;
 
 use APP\facades\Repo;
-use PKP\facades\Locale;
 
 trait RCRReviewerData
 {
@@ -53,8 +52,6 @@ trait RCRReviewerData
 
     private function getLocalizedUserData($reviewer, string $field, ?string $locale = null): string
     {
-        $values = (array) $reviewer->getData($field);
-        $locale = $locale ?? Locale::getLocale();
-        return (string) ($values[$locale] ?? reset($values) ?: '');
+        return (string) $reviewer->getLocalizedData($field, $locale);
     }
 }
