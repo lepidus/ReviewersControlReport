@@ -127,5 +127,8 @@ msgstr "Search by name or email"
 msgid "plugins.reports.reviewersControlReport.clearSearch"
 msgstr "Clear search"
 
+msgid "plugins.reports.reviewersControlReport.withCompletedReviewsOnly"
+msgstr "Hide reviewers without completed reviews"
+
 msgid "plugins.reports.reviewersControlReport.field.reviewerName"
 msgstr "Reviewer"

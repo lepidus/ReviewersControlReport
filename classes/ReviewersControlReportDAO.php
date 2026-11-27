@@ -44,6 +44,11 @@ class ReviewersControlReportDAO
     {
         $filter ??= RCRReviewersFilter::fromValues(null, null);
         $query = $this->searchReviewers($this->reviewersOfContext($contextId), $filter->getSearchWords());
+        if ($filter->isWithCompletedReviewsOnly()) {
+            $query->addWhereExistsQuery(
+                $this->completedReviewsOfContext($contextId)->whereColumn('ra.reviewer_id', 'u.user_id')
+            );
+        }
         $totalCount = (clone $query)->count();
 
         $count = $dbResultRange->getCount();

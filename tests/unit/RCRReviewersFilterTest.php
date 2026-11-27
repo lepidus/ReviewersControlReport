@@ -50,9 +50,15 @@ class RCRReviewersFilterTest extends ReviewersControlReportTestCase
     public function testFilterTravelsAsTheGridRequestParameters()
     {
         $this->assertSame(
-            ['orderBy' => 'email', 'orderDirection' => 'desc', 'search' => 'salles'],
-            RCRReviewersFilter::fromValues('email', 'desc', 'salles')->toArray()
+            ['orderBy' => 'email', 'orderDirection' => 'desc', 'search' => 'salles', 'withCompletedReviewsOnly' => true],
+            RCRReviewersFilter::fromValues('email', 'desc', 'salles', true)->toArray()
         );
+    }
+
+    public function testReviewersWithoutCompletedReviewsAreListedByDefault()
+    {
+        $this->assertFalse(RCRReviewersFilter::fromValues(null, null)->isWithCompletedReviewsOnly());
+        $this->assertTrue(RCRReviewersFilter::fromValues(null, null, null, true)->isWithCompletedReviewsOnly());
     }
 
     public function testSearchIsTrimmed()

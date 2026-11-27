@@ -166,3 +166,13 @@
 	width: 24rem;
 	max-width: 100%;
 }
+
+.pkp_controllers_grid .reviewersControlReport__filter .reviewersControlReport__withCompletedReviewsOnly {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-top: 0.75rem;
+	font-size: 0.875rem;
+	font-style: normal;
+	cursor: pointer;
+}

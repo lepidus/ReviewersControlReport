@@ -168,6 +168,13 @@ describe('Reviewers Control Report - Report generation', function() {
 		cy.get('#reviewersGridFilter button').contains('Clear search').should('not.exist');
 	});
 
+	it('Hides the reviewers without completed reviews on request', function() {
+		cy.contains('#reviewersReportGridContainer tr.gridRow', 'Jhon Doe');
+		cy.contains('label', 'Hide reviewers without completed reviews').find('input').check();
+		cy.get('#reviewersReportGridContainer tr.gridRow').should('have.length', 4).and('not.contain', 'Jhon Doe');
+		cy.get('#reviewersGridFilter input[name="withCompletedReviewsOnly"]').should('be.checked');
+	});
+
 	it('Refuses a period that ends before it starts', function() {
 		cy.get('#startDateInterval').type('2026-12-31');
 		cy.get('#endDateInterval').type('2026-01-01');
