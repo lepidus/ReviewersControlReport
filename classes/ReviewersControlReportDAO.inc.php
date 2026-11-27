@@ -2,7 +2,6 @@
 
 import('lib.pkp.classes.db.DAO');
 import('plugins.generic.reviewersControlReport.classes.traits.RCRSubmissionUrl');
-import('plugins.generic.reviewersControlReport.classes.traits.RCRStringLength');
 import('plugins.generic.reviewersControlReport.classes.RCRReviewerDTO');
 import('plugins.generic.reviewersControlReport.classes.RCRClosedDateInterval');
 import('plugins.generic.reviewersControlReport.classes.RCRCompletedReview');
@@ -16,7 +15,6 @@ use Illuminate\Support\Collection;
 class ReviewersControlReportDAO extends DAO
 {
     use RCRSubmissionUrl;
-    use RCRStringLength;
     private const COMPLETED_REVIEWS_OF_CONTEXT = 's.context_id = ?
         AND ra.date_completed IS NOT NULL
         AND ra.declined = 0
@@ -197,10 +195,7 @@ class ReviewersControlReportDAO extends DAO
         foreach ($completedReviews as $completedReview) {
             $reviews[] = [
                 'submissionId' => (int) $completedReview->getSubmissionId(),
-                'title' => $this->formatStringLength(
-                    $this->getPlainTextTitle($completedReview->getSubmissionTitle()),
-                    40
-                ),
+                'title' => $this->getPlainTextTitle($completedReview->getSubmissionTitle()),
                 'url' => $this->getSubmissionWorkflowUrl(
                     $completedReview->getSubmissionId(),
                     $completedReview->getSubmissionStageId()
