@@ -3,6 +3,7 @@
 namespace APP\plugins\generic\reviewersControlReport\controllers\grid;
 
 use APP\core\Application;
+use APP\plugins\generic\reviewersControlReport\classes\RCRSubmissionAccess;
 use APP\plugins\generic\reviewersControlReport\classes\ReviewersControlReportDAO;
 use APP\plugins\generic\reviewersControlReport\ReviewersControlReportPlugin;
 use PKP\controllers\grid\feature\PagingFeature;
@@ -15,6 +16,7 @@ class ReviewersGridHandler extends GridHandler
 {
     private $contextId;
     private $plugin;
+    private ?RCRSubmissionAccess $submissionAccess = null;
 
     public function __construct(ReviewersControlReportPlugin $plugin)
     {
@@ -81,7 +83,30 @@ class ReviewersGridHandler extends GridHandler
 
     protected function getRowInstance()
     {
-        return new ReviewersGridRow($this->plugin, $this->canCurrentUserEditUsers());
+        return new ReviewersGridRow($this->plugin, $this->canCurrentUserEditUsers(), $this->getSubmissionAccessOfCurrentUser());
+    }
+
+    public function getSubmissionAccessOfCurrentUser(): RCRSubmissionAccess
+    {
+        if ($this->submissionAccess === null) {
+            $this->submissionAccess = $this->isCurrentUserManager()
+                ? RCRSubmissionAccess::toEverySubmission()
+                : RCRSubmissionAccess::toSubmissions(
+                    (new ReviewersControlReportDAO())->getAssignedSubmissionIds(
+                        (int) Application::get()->getRequest()->getUser()->getId(),
+                        (int) $this->getContextId()
+                    )
+                );
+        }
+
+        return $this->submissionAccess;
+    }
+
+    private function isCurrentUserManager(): bool
+    {
+        $roles = (array) $this->getAuthorizedContextObject(Application::ASSOC_TYPE_USER_ROLES);
+
+        return (bool) array_intersect([Role::ROLE_ID_SITE_ADMIN, Role::ROLE_ID_MANAGER], $roles);
     }
 
     /**

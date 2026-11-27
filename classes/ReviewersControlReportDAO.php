@@ -100,7 +100,7 @@ class ReviewersControlReportDAO extends DAO
      * title, the workflow it links to, and the date the review was completed.
      * The template renders and escapes them.
      *
-     * @return list<array{title: string, url: string, dateCompleted: string}>
+     * @return list<array{submissionId: int, title: string, url: string, dateCompleted: string}>
      */
     public function getReviewsOfTheGrid(array $completedReviews): array
     {
@@ -108,6 +108,7 @@ class ReviewersControlReportDAO extends DAO
 
         foreach ($completedReviews as $completedReview) {
             $reviews[] = [
+                'submissionId' => (int) $completedReview->getSubmissionId(),
                 'title' => $this->formatStringLength(
                     $this->getPlainTextTitle($completedReview->getSubmissionTitle()),
                     40
@@ -130,6 +131,24 @@ class ReviewersControlReportDAO extends DAO
     private function getPlainTextTitle(string $title): string
     {
         return html_entity_decode(strip_tags($title), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
+    public function getAssignedSubmissionIds(int $userId, int $contextId): array
+    {
+        $rows = $this->retrieve(
+            'SELECT DISTINCT sa.submission_id
+                FROM stage_assignments sa
+                JOIN submissions s ON s.submission_id = sa.submission_id
+                WHERE s.context_id = ? AND sa.user_id = ?',
+            [$contextId, $userId]
+        );
+
+        $submissionIds = [];
+        foreach ($rows as $row) {
+            $submissionIds[] = (int) $row->submission_id;
+        }
+
+        return $submissionIds;
     }
 
     /**
