@@ -50,24 +50,34 @@ class GridReviewsTemplateTest extends PKPTestCase
         $this->assertStringContainsString('plugins.reports.reviewersControlReport.field.dateCompleted', $html);
     }
 
-    public function testDateCompletedIsShownAsDayMonthYearWithoutRepeatingItsLabel()
+    public function testDateCompletedIsShownWithoutRepeatingItsLabel()
     {
         $html = $this->renderReviews([
             ['title' => 'First', 'url' => 'https://example.test/1', 'dateCompleted' => '2026-01-15'],
         ]);
 
-        $this->assertStringContainsString('<td colspan="2">15/01/2026</td>', $html);
+        $this->assertStringContainsString('<td colspan="2">2026-01-15</td>', $html);
         $this->assertStringNotContainsString('Completed:', $html);
     }
 
-    private function renderReviews(array $reviews): string
+    public function testDateCompletedFollowsTheShortDateFormatOfTheJournal()
+    {
+        $html = $this->renderReviews(
+            [['title' => 'First', 'url' => 'https://example.test/1', 'dateCompleted' => '2026-01-15']],
+            '%d.%m.%Y'
+        );
+
+        $this->assertStringContainsString('<td colspan="2">15.01.2026</td>', $html);
+    }
+
+    private function renderReviews(array $reviews, string $dateFormatShort = '%Y-%m-%d'): string
     {
         $templateManager = TemplateManager::getManager($this->requestWithoutSession());
         $templateManager->assign([
             'rowId' => 'component-grid-row-1',
             'reviews' => $reviews,
             'columnsCount' => 6,
-            'dateFormatShort' => '%Y-%m-%d',
+            'dateFormatShort' => $dateFormatShort,
         ]);
         return $templateManager->fetch('file:' . dirname(__DIR__, 2) . '/templates/gridReviews.tpl');
     }
