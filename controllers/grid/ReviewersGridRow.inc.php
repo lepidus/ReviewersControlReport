@@ -2,15 +2,18 @@
 
 import('lib.pkp.classes.controllers.grid.GridCategoryRow');
 import('lib.pkp.classes.linkAction.request.AjaxModal');
+import('plugins.generic.reviewersControlReport.classes.RCRSubmissionAccess');
 
 class ReviewersGridRow extends GridRow
 {
     private $canEditUsers;
+    private $submissionAccess;
 
-    public function __construct(bool $canEditUsers = false)
+    public function __construct(bool $canEditUsers = false, ?RCRSubmissionAccess $submissionAccess = null)
     {
         parent::__construct();
         $this->canEditUsers = $canEditUsers;
+        $this->submissionAccess = $submissionAccess ?? RCRSubmissionAccess::toSubmissions([]);
     }
 
     public function initialize($request, $template = null)
@@ -54,6 +57,14 @@ class ReviewersGridRow extends GridRow
 
     public function getReviews()
     {
-        return $this->getData()->getCompletedReviews();
+        $reviews = [];
+        foreach ($this->getData()->getCompletedReviews() as $review) {
+            if (!$this->submissionAccess->canOpen($review['submissionId'])) {
+                $review['url'] = '';
+            }
+            $reviews[] = $review;
+        }
+
+        return $reviews;
     }
 }

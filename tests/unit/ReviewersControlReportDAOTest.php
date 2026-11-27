@@ -14,6 +14,7 @@ class ReviewersControlReportDAOTest extends PKPTestCase
 
         $review = $dao->getReviewsOfTheGrid([$this->completedReviewOfTitle('Central do Brasil')])[0];
 
+        $this->assertSame(100, $review['submissionId']);
         $this->assertSame('Central do Brasil', $review['title']);
         $this->assertSame('https://example.test/workflow', $review['url']);
         $this->assertSame('2026-01-15', $review['dateCompleted']);

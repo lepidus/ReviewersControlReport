@@ -147,6 +147,7 @@ class ReviewersControlReportDAO extends DAO
 
         foreach ($completedReviews as $completedReview) {
             $reviews[] = [
+                'submissionId' => (int) $completedReview->getSubmissionId(),
                 'title' => $this->formatStringLength($completedReview->getSubmissionTitle(), 40),
                 'url' => $this->getSubmissionWorkflowUrl(
                     $completedReview->getSubmissionId(),
@@ -157,6 +158,24 @@ class ReviewersControlReportDAO extends DAO
         }
 
         return $reviews;
+    }
+
+    public function getAssignedSubmissionIds(int $userId, int $contextId): array
+    {
+        $rows = $this->retrieve(
+            'SELECT DISTINCT sa.submission_id
+                FROM stage_assignments sa
+                JOIN submissions s ON s.submission_id = sa.submission_id
+                WHERE s.context_id = ? AND sa.user_id = ?',
+            [$contextId, $userId]
+        );
+
+        $submissionIds = [];
+        foreach ($rows as $row) {
+            $submissionIds[] = (int) $row->submission_id;
+        }
+
+        return $submissionIds;
     }
 
     /**

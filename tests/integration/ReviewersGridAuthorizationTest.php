@@ -19,7 +19,8 @@ class ReviewersGridAuthorizationTest extends DatabaseTestCase
     protected function getAffectedTables()
     {
         return ['journals', 'journal_settings', 'users', 'user_settings',
-            'user_groups', 'user_group_settings', 'user_user_groups'];
+            'user_groups', 'user_group_settings', 'user_user_groups',
+            'submissions', 'submission_settings', 'publications', 'publication_settings', 'stage_assignments'];
     }
 
     protected function getMockedRegistryKeys()
@@ -80,22 +81,71 @@ class ReviewersGridAuthorizationTest extends DatabaseTestCase
         $this->assertFalse($this->mayEditUsersAs(ROLE_ID_SUB_EDITOR));
     }
 
+    public function testManagersOpenEverySubmission()
+    {
+        $submissionId = $this->createSubmission($this->contextId, 'Central do Brasil');
+
+        $this->assertTrue($this->submissionAccessAs(ROLE_ID_MANAGER)->canOpen($submissionId));
+    }
+
+    public function testSiteAdministratorsOpenEverySubmission()
+    {
+        $submissionId = $this->createSubmission($this->contextId, 'Central do Brasil');
+
+        $this->assertTrue($this->submissionAccessAs(ROLE_ID_SITE_ADMIN)->canOpen($submissionId));
+    }
+
+    public function testSectionEditorsOpenOnlyTheSubmissionsTheyAreAssignedTo()
+    {
+        $assignedSubmissionId = $this->createSubmission($this->contextId, 'Central do Brasil');
+        $unassignedSubmissionId = $this->createSubmission($this->contextId, 'Abril Despedaçado');
+
+        $access = $this->submissionAccessAs(ROLE_ID_SUB_EDITOR, [$assignedSubmissionId]);
+
+        $this->assertTrue($access->canOpen($assignedSubmissionId));
+        $this->assertFalse($access->canOpen($unassignedSubmissionId));
+    }
+
+    public function testSectionEditorsDoNotOpenSubmissionsOfOtherJournalsTheyAreAssignedTo()
+    {
+        $otherContextId = $this->createContext('rcr-grid-access-other');
+        $submissionOfOtherJournalId = $this->createSubmission($otherContextId, 'Central do Brasil');
+
+        $access = $this->submissionAccessAs(ROLE_ID_SUB_EDITOR, [$submissionOfOtherJournalId]);
+
+        $this->assertFalse($access->canOpen($submissionOfOtherJournalId));
+    }
+
+    private function submissionAccessAs(int $roleId, array $assignedSubmissionIds = []): RCRSubmissionAccess
+    {
+        $userId = $this->createUser(['userName' => 'walter.salles.' . $roleId]);
+        $userGroupId = $this->giveUserTheRole($userId, $roleId, $this->contextId);
+        $stageAssignmentDao = DAORegistry::getDAO('StageAssignmentDAO');
+        foreach ($assignedSubmissionIds as $submissionId) {
+            $stageAssignmentDao->build($submissionId, $userGroupId, $userId);
+        }
+        $handler = new ReviewersGridHandler();
+        $this->authorizeHandler($handler, $userId, $roleId, 'fetchGrid');
+        $handler->initialize(Application::get()->getRequest());
+
+        return $handler->getSubmissionAccessOfCurrentUser();
+    }
+
     private function mayEditUsersAs(int $roleId): bool
     {
         $handler = new ReviewersGridHandler();
-        $this->authorizeHandler($handler, $roleId, 'fetchGrid');
+        $this->authorizeHandler($handler, $this->createUserWithRole($roleId), $roleId, 'fetchGrid');
 
         return $handler->canCurrentUserEditUsers();
     }
 
     private function authorizeAs(int $roleId, string $operation): bool
     {
-        return $this->authorizeHandler(new ReviewersGridHandler(), $roleId, $operation);
+        return $this->authorizeHandler(new ReviewersGridHandler(), $this->createUserWithRole($roleId), $roleId, $operation);
     }
 
-    private function authorizeHandler(ReviewersGridHandler $handler, int $roleId, string $operation): bool
+    private function authorizeHandler(ReviewersGridHandler $handler, int $userId, int $roleId, string $operation): bool
     {
-        $userId = $this->createUserWithRole($roleId);
         $request = $this->requestFor($this->contextPath . '/reviewers-grid/' . $operation);
         $user = DAORegistry::getDAO('UserDAO')->getById($userId);
         Registry::set('user', $user);

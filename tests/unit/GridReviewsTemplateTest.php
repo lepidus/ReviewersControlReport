@@ -27,6 +27,16 @@ class GridReviewsTemplateTest extends PKPTestCase
         $this->assertStringNotContainsString('<img', $html);
     }
 
+    public function testReviewWithoutLinkShowsItsTitleAsPlainText()
+    {
+        $html = $this->renderReviews([
+            ['title' => 'Central do Brasil', 'url' => '', 'dateCompleted' => '2026-01-15'],
+        ]);
+
+        $this->assertStringContainsString('>Central do Brasil</td>', $html);
+        $this->assertStringNotContainsString('<a', $html);
+    }
+
     public function testReviewsAreHeadedOnceByTheirColumnTitles()
     {
         $html = $this->renderReviews([

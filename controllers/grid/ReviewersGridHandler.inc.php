@@ -3,10 +3,12 @@
 import('lib.pkp.classes.controllers.grid.GridHandler');
 import('plugins.generic.reviewersControlReport.controllers.grid.ReviewersGridCellProvider');
 import('plugins.generic.reviewersControlReport.classes.ReviewersControlReportDAO');
+import('plugins.generic.reviewersControlReport.classes.RCRSubmissionAccess');
 
 class ReviewersGridHandler extends GridHandler
 {
     private $contextId;
+    private $submissionAccess;
 
     public function __construct()
     {
@@ -81,7 +83,30 @@ class ReviewersGridHandler extends GridHandler
     protected function getRowInstance()
     {
         import('plugins.generic.reviewersControlReport.controllers.grid.ReviewersGridRow');
-        return new ReviewersGridRow($this->canCurrentUserEditUsers());
+        return new ReviewersGridRow($this->canCurrentUserEditUsers(), $this->getSubmissionAccessOfCurrentUser());
+    }
+
+    public function getSubmissionAccessOfCurrentUser(): RCRSubmissionAccess
+    {
+        if ($this->submissionAccess === null) {
+            $this->submissionAccess = $this->isCurrentUserManager()
+                ? RCRSubmissionAccess::toEverySubmission()
+                : RCRSubmissionAccess::toSubmissions(
+                    (new ReviewersControlReportDAO())->getAssignedSubmissionIds(
+                        (int) Application::get()->getRequest()->getUser()->getId(),
+                        (int) $this->getContextId()
+                    )
+                );
+        }
+
+        return $this->submissionAccess;
+    }
+
+    private function isCurrentUserManager(): bool
+    {
+        $roles = (array) $this->getAuthorizedContextObject(ASSOC_TYPE_USER_ROLES);
+
+        return (bool) array_intersect([ROLE_ID_SITE_ADMIN, ROLE_ID_MANAGER], $roles);
     }
 
     /**

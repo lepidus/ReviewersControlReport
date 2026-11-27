@@ -47,7 +47,7 @@ trait RCRReportFixtures
      * Roles live in user groups of a journal, and a journal created by a test
      * has none: the installer seeds them only for the journals it creates.
      */
-    protected function giveUserTheRole(int $userId, int $roleId, ?int $contextId = null): void
+    protected function giveUserTheRole(int $userId, int $roleId, ?int $contextId = null): int
     {
         $userGroupDao = DAORegistry::getDAO('UserGroupDAO');
         $userGroup = $userGroupDao->newDataObject();
@@ -59,7 +59,10 @@ trait RCRReportFixtures
         $userGroup->setPermitSelfRegistration(false);
         $userGroup->setPermitMetadataEdit(false);
 
-        $userGroupDao->assignUserToGroup($userId, $userGroupDao->insertObject($userGroup));
+        $userGroupId = $userGroupDao->insertObject($userGroup);
+        $userGroupDao->assignUserToGroup($userId, $userGroupId);
+
+        return $userGroupId;
     }
 
     protected function createSubmission(int $contextId, string $title): int
