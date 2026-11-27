@@ -5,6 +5,6 @@
 {foreach from=$reviews item=review}
 	<tr class="reviewersControlReport__review row_review-{$rowId}">
 		<td colspan="{$columnsCount-2}"><a href="{$review.url|escape}">{$review.title|escape}</a></td>
-		<td colspan="2">{$review.dateCompleted|date_format:"d/m/Y"}</td>
+		<td colspan="2">{$review.dateCompleted|date_format:$dateFormatShort}</td>
 	</tr>
 {/foreach}
