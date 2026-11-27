@@ -160,8 +160,9 @@ class ReviewersControlReportDAO
 
     /**
      * Completed reviews of a context: everything the reports and the grid
-     * summarize. Equivalent to filtering review assignments by the statuses
-     * RECEIVED, COMPLETE and THANKED, but without going through
+     * summarize. Equivalent to filtering review assignments by
+     * ReviewAssignment::REVIEW_COMPLETE_STATUSES (RECEIVED, VIEWED, COMPLETE
+     * and THANKED), but without going through
      * ReviewAssignment::getStatus(), whose isRead() check costs several
      * queries per assignment.
      *
