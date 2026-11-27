@@ -110,6 +110,41 @@ describe('Reviewers Control Report - Report generation', function() {
 		cy.get('@reviews.all').should('have.length', 1);
 	});
 
+	it('Shows that the reviews of a reviewer are loading', function() {
+		cy.intercept('GET', '**/reviewers-grid/fetch-reviews*', (request) => {
+			request.on('response', (response) => response.setDelay(1000));
+		}).as('reviews');
+		cy.contains('#reviewersReportGridContainer tr.gridRow', 'Paul Hudson').as('reviewerRow');
+
+		cy.get('@reviewerRow').find('a.show_extras').click();
+		cy.contains('.reviewersControlReport__reviewsStatus', 'Loading').should('be.visible');
+		cy.wait('@reviews');
+		cy.contains('.reviewersControlReport__review', reviewedSubmission).should('be.visible');
+		cy.get('.reviewersControlReport__reviewsStatus').should('not.exist');
+	});
+
+	it('Offers to load the reviews of a reviewer again when they fail to load', function() {
+		let failsToLoad = true;
+		cy.intercept('GET', '**/reviewers-grid/fetch-reviews*', (request) => {
+			if (failsToLoad) {
+				failsToLoad = false;
+				request.reply({statusCode: 500, body: ''});
+			}
+		}).as('reviews');
+		cy.contains('#reviewersReportGridContainer tr.gridRow', 'Paul Hudson').as('reviewerRow');
+
+		cy.get('@reviewerRow').find('a.show_extras').click();
+		cy.wait('@reviews');
+		cy.contains('.reviewersControlReport__reviewsStatus', 'The reviews could not be loaded').should('be.visible');
+
+		cy.get('@reviewerRow').find('a.hide_extras').click();
+		cy.get('.reviewersControlReport__reviewsStatus').should('not.be.visible');
+		cy.get('@reviewerRow').find('a.show_extras').click();
+		cy.wait('@reviews');
+		cy.contains('.reviewersControlReport__review', reviewedSubmission).should('be.visible');
+		cy.get('.reviewersControlReport__reviewsStatus').should('not.exist');
+	});
+
 	it('Refuses a period that ends before it starts', function() {
 		cy.get('#startDateInterval').type('2026-12-31');
 		cy.get('#endDateInterval').type('2026-01-01');
