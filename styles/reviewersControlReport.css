@@ -80,3 +80,27 @@
 	content: " \25BC";
 	opacity: 1;
 }
+
+.pkp_controllers_grid .reviewersControlReport__filter {
+	padding: 0.5rem 1rem 1.5rem;
+}
+
+.pkp_controllers_grid .reviewersControlReport__filter .reviewersControlReport__searchLabel {
+	display: block;
+	margin-bottom: 0.25rem;
+	font-size: 0.875rem;
+	font-weight: 700;
+	font-style: normal;
+}
+
+.reviewersControlReport__searchControls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: stretch;
+	gap: 0.5rem;
+}
+
+.reviewersControlReport__searchControls input[type="search"] {
+	width: 24rem;
+	max-width: 100%;
+}

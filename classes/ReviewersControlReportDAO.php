@@ -52,7 +52,7 @@ class ReviewersControlReportDAO extends DAO
     public function getReviewersPage(int $contextId, DBResultRange $dbResultRange, ?RCRReviewersFilter $filter = null): VirtualArrayIterator
     {
         $filter ??= RCRReviewersFilter::fromValues(null, null);
-        $query = $this->reviewersOfContext($contextId);
+        $query = $this->searchReviewers($this->reviewersOfContext($contextId), $filter->getSearchWords());
         $totalCount = (clone $query)->count();
 
         $count = $dbResultRange->getCount();
@@ -90,6 +90,24 @@ class ReviewersControlReportDAO extends DAO
                     ->where('ug.role_id', Role::ROLE_ID_REVIEWER)
                     ->where('ug.context_id', $contextId)
             );
+    }
+
+    private function searchReviewers(Builder $query, array $searchWords): Builder
+    {
+        foreach ($searchWords as $searchWord) {
+            $pattern = '%' . addcslashes(mb_strtolower($searchWord), '%_\\') . '%';
+            $query->where(
+                fn (Builder $query) => $query->whereRaw('LOWER(u.email) LIKE ?', [$pattern])
+                    ->orWhereExists(
+                        fn (Builder $query) => $query->from('user_settings AS us')
+                            ->whereColumn('us.user_id', 'u.user_id')
+                            ->whereIn('us.setting_name', ['givenName', 'familyName', 'preferredPublicName'])
+                            ->whereRaw('LOWER(us.setting_value) LIKE ?', [$pattern])
+                    )
+            );
+        }
+
+        return $query;
     }
 
     private function orderReviewers(Builder $query, int $contextId, RCRReviewersFilter $filter): Builder

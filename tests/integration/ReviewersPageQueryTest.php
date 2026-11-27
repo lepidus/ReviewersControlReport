@@ -61,12 +61,12 @@ class ReviewersPageQueryTest extends ReviewersControlReportTestCase
         return $reviewerId;
     }
 
-    private function orderedIds(?string $orderBy, ?string $direction, int $count = 10, int $page = 1): array
+    private function orderedIds(?string $orderBy, ?string $direction, int $count = 10, int $page = 1, ?string $search = null): array
     {
         $reviewers = $this->dao->getReviewersPage(
             $this->contextId,
             new DBResultRange($count, $page),
-            RCRReviewersFilter::fromValues($orderBy, $direction)
+            RCRReviewersFilter::fromValues($orderBy, $direction, $search)
         );
 
         return array_map(fn ($reviewer) => $reviewer->getId(), array_values($reviewers->toArray()));
@@ -135,5 +135,53 @@ class ReviewersPageQueryTest extends ReviewersControlReportTestCase
         $this->assertSame('4.50', $reviewersById[$this->marieta]->getQualityAverage());
         $this->assertSame(3, $reviewersById[$this->selton]->getTotalReviewedSubmissions());
         $this->assertSame('---', $reviewersById[$this->selton]->getQualityAverage());
+    }
+
+    public function testReviewersAreFoundByPartOfTheirName()
+    {
+        $this->assertSame([$this->fernanda], $this->orderedIds(null, null, 10, 1, 'monte'));
+        $this->assertSame([$this->marieta], $this->orderedIds(null, null, 10, 1, 'MARIETA'));
+    }
+
+    public function testReviewersAreFoundByTheirFullName()
+    {
+        $this->assertSame([$this->selton], $this->orderedIds(null, null, 10, 1, 'Selton Mello'));
+        $this->assertSame([], $this->orderedIds(null, null, 10, 1, 'Selton Severo'));
+    }
+
+    public function testReviewersAreFoundByPartOfTheirEmail()
+    {
+        $this->assertSame([$this->marieta], $this->orderedIds(null, null, 10, 1, 'mike@'));
+    }
+
+    public function testSearchDoesNotMatchOtherData()
+    {
+        $this->assertSame([], $this->orderedIds(null, null, 10, 1, 'Teatro'));
+    }
+
+    public function testSearchTreatsWildcardsAsText()
+    {
+        $this->assertSame([], $this->orderedIds(null, null, 10, 1, '%'));
+        $this->assertSame([], $this->orderedIds(null, null, 10, 1, '_'));
+    }
+
+    public function testFoundReviewersAreCountedAndOrdered()
+    {
+        $reviewers = $this->dao->getReviewersPage(
+            $this->contextId,
+            new DBResultRange(10, 1),
+            RCRReviewersFilter::fromValues('totalReviews', 'desc', 'example.test')
+        );
+
+        $this->assertSame(3, $reviewers->getCount());
+        $this->assertSame(
+            [$this->selton, $this->marieta, $this->fernanda],
+            array_map(fn ($reviewer) => $reviewer->getId(), array_values($reviewers->toArray()))
+        );
+        $this->assertSame(1, $this->dao->getReviewersPage(
+            $this->contextId,
+            new DBResultRange(10, 1),
+            RCRReviewersFilter::fromValues(null, null, 'zeta')
+        )->getCount());
     }
 }

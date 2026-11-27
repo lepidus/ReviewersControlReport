@@ -35,12 +35,13 @@ class ReviewersGridHandlerTest extends ReviewersControlReportTestCase
         $request->method('getUserVar')->willReturnMap([
             ['orderBy', 'totalReviews'],
             ['orderDirection', 'asc'],
+            ['search', 'salles'],
         ]);
 
         $gridHandler = new ReviewersGridHandler($this->createStub(ReviewersControlReportPlugin::class));
 
         $this->assertSame(
-            ['orderBy' => 'totalReviews', 'orderDirection' => 'asc'],
+            ['orderBy' => 'totalReviews', 'orderDirection' => 'asc', 'search' => 'salles'],
             $gridHandler->getFilterSelectionData($request)
         );
     }

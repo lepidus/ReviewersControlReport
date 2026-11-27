@@ -4,7 +4,7 @@
  * Copyright (c) 2014 - 2023 Lepidus Tecnologia
  * Distributed under the GNU GPL v3. For full terms see the file LICENSE.
  *
- * Filter of the reviewers grid: the order of the reviewers.
+ * Filter of the reviewers grid: the search and the order of the reviewers.
  *}
 <script>
 	$(function() {ldelim}
@@ -13,6 +13,11 @@
 		var currentOrder = {$filterSelectionData|json_encode};
 
 		$form.pkpHandler('$.pkp.controllers.form.ClientFormHandler', {ldelim} trackFormChanges: false {rdelim});
+
+		$form.find('.reviewersControlReport__clearSearch').on('click', function() {ldelim}
+			$form.find('input[name="search"]').val('');
+			$form.submit();
+		{rdelim});
 
 		$.each({$filterData.sortableColumns|json_encode}, function(index, column) {ldelim}
 			var $header = $headers.eq(column.headerIndex);
@@ -38,8 +43,16 @@
 		{rdelim});
 	{rdelim});
 </script>
-<form class="pkp_form filter" id="reviewersGridFilter" action="{url router=\PKP\core\PKPApplication::ROUTE_COMPONENT component="plugins.generic.reviewersControlReport.controllers.grid.ReviewersGridHandler" op="fetchGrid"}" method="post">
+<form class="pkp_form filter reviewersControlReport__filter" id="reviewersGridFilter" action="{url router=\PKP\core\PKPApplication::ROUTE_COMPONENT component="plugins.generic.reviewersControlReport.controllers.grid.ReviewersGridHandler" op="fetchGrid"}" method="post">
 	{csrf}
 	<input type="hidden" name="orderBy" value="{$filterSelectionData.orderBy|escape}">
 	<input type="hidden" name="orderDirection" value="{$filterSelectionData.orderDirection|escape}">
+	<label class="reviewersControlReport__searchLabel" for="reviewersGridSearch">{translate key="plugins.reports.reviewersControlReport.searchReviewers"}</label>
+	<div class="reviewersControlReport__searchControls">
+		<input type="search" class="field search" id="reviewersGridSearch" name="search" value="{$filterSelectionData.search|escape}">
+		<button type="submit" class="pkp_button">{translate key="common.search"}</button>
+		{if $filterSelectionData.search !== ''}
+			<button type="button" class="pkp_button reviewersControlReport__clearSearch">{translate key="plugins.reports.reviewersControlReport.clearSearch"}</button>
+		{/if}
+	</div>
 </form>
