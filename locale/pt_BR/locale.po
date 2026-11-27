@@ -71,6 +71,12 @@ msgstr "De"
 msgid "plugins.reports.reviewersControlReport.dateCompletedInterval.end"
 msgstr "Até"
 
+msgid "plugins.reports.reviewersControlReport.generateStep"
+msgstr "Baixar a planilha"
+
+msgid "plugins.reports.reviewersControlReport.generateStep.description"
+msgstr "O tipo de relatório e o período acima valem apenas para esta planilha."
+
 msgid "plugins.reports.reviewersControlReport.warning.invalidDateInterval"
 msgstr "A data inicial não pode ser posterior à data final."
 

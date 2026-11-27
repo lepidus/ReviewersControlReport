@@ -21,6 +21,64 @@
 	border: 1px solid #bbb;
 }
 
+#reviewersControlReportForm {
+	counter-reset: reviewersControlReportStep;
+}
+
+#reviewersControlReportForm fieldset > legend::before {
+	counter-increment: reviewersControlReportStep;
+	content: counter(reviewersControlReportStep);
+	display: inline-block;
+	width: 1.5rem;
+	height: 1.5rem;
+	margin-right: 0.5rem;
+	border-radius: 50%;
+	background: #006798;
+	color: #fff;
+	font-size: 0.875rem;
+	line-height: 1.5rem;
+	text-align: center;
+	vertical-align: middle;
+}
+
+#reviewersControlReportForm fieldset > .description,
+#reviewersControlReportForm fieldset .section > .description,
+#reviewersControlReportForm fieldset .section > .label {
+	padding-left: 2rem;
+}
+
+.reviewersControlReport__period,
+.reviewersControlReport__generate {
+	margin-left: 2rem;
+}
+
+#reviewersControlReportForm #reportTypeArea .pkp_helpers_half {
+	margin-left: 2rem;
+	width: 29rem;
+	max-width: calc(100% - 2rem);
+}
+
+.reviewersControlReport__panel > p {
+	margin-bottom: 1.5rem;
+}
+
+.reviewersControlReport__period {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem;
+}
+
+.reviewersControlReport__period > div {
+	width: 14rem;
+}
+
+.reviewersControlReport__generate {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-bottom: 1.5rem;
+}
+
 /**
  * Consecutive content panels have no spacing of their own in OJS, so the CSV
  * form and the reviewers list would render as a single block.

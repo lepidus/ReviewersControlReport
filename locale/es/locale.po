@@ -71,6 +71,12 @@ msgstr "Desde"
 msgid "plugins.reports.reviewersControlReport.dateCompletedInterval.end"
 msgstr "Hasta"
 
+msgid "plugins.reports.reviewersControlReport.generateStep"
+msgstr "Descargar la hoja de cálculo"
+
+msgid "plugins.reports.reviewersControlReport.generateStep.description"
+msgstr "El tipo de informe y el período indicados arriba solo se aplican a esta hoja de cálculo."
+
 msgid "plugins.reports.reviewersControlReport.warning.invalidDateInterval"
 msgstr "La fecha inicial no puede ser posterior a la fecha final."
 

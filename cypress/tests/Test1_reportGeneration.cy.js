@@ -24,6 +24,10 @@ describe('Reviewers Control Report - Report generation', function() {
 		cy.get('#startDateInterval').should('have.attr', 'type', 'date');
 		cy.get('#endDateInterval').should('have.attr', 'type', 'date');
 
+		cy.contains('legend', 'Download the spreadsheet');
+		cy.contains('#generateReportArea', 'apply only to this spreadsheet');
+		cy.get('#generateReportArea #generateReport').should('be.visible');
+
 		cy.contains('h2', 'Reviewers');
 		cy.get('#reviewersReportGridContainer').should('be.visible');
 	});
