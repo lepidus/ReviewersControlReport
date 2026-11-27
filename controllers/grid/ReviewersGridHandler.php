@@ -100,7 +100,8 @@ class ReviewersGridHandler extends GridHandler
     {
         return RCRReviewersFilter::fromValues(
             $this->stringOrNull($request->getUserVar('orderBy')),
-            $this->stringOrNull($request->getUserVar('orderDirection'))
+            $this->stringOrNull($request->getUserVar('orderDirection')),
+            $this->stringOrNull($request->getUserVar('search'))
         )->toArray();
     }
 
@@ -130,7 +131,8 @@ class ReviewersGridHandler extends GridHandler
     {
         return RCRReviewersFilter::fromValues(
             $filterSelectionData['orderBy'] ?? null,
-            $filterSelectionData['orderDirection'] ?? null
+            $filterSelectionData['orderDirection'] ?? null,
+            $filterSelectionData['search'] ?? null
         );
     }
 

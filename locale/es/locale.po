@@ -119,5 +119,11 @@ msgstr "Los revisores de esta revista y las revisiones que han completado."
 msgid "plugins.reports.reviewersControlReport.reviewsNotLoaded"
 msgstr "No se pudieron cargar las revisiones. Contraiga y expanda la fila para intentarlo de nuevo."
 
+msgid "plugins.reports.reviewersControlReport.searchReviewers"
+msgstr "Buscar por nombre o correo electrónico"
+
+msgid "plugins.reports.reviewersControlReport.clearSearch"
+msgstr "Limpiar búsqueda"
+
 msgid "plugins.reports.reviewersControlReport.field.reviewerName"
 msgstr "Revisor"

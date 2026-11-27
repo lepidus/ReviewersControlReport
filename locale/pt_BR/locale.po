@@ -119,5 +119,11 @@ msgstr "Os avaliadores deste periódico e as avaliações que concluíram."
 msgid "plugins.reports.reviewersControlReport.reviewsNotLoaded"
 msgstr "Não foi possível carregar as avaliações. Recolha e expanda a linha para tentar de novo."
 
+msgid "plugins.reports.reviewersControlReport.searchReviewers"
+msgstr "Buscar por nome ou e-mail"
+
+msgid "plugins.reports.reviewersControlReport.clearSearch"
+msgstr "Limpar busca"
+
 msgid "plugins.reports.reviewersControlReport.field.reviewerName"
 msgstr "Avaliador"

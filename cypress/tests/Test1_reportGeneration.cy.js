@@ -145,6 +145,25 @@ describe('Reviewers Control Report - Report generation', function() {
 		cy.get('.reviewersControlReport__reviewsStatus').should('not.exist');
 	});
 
+	it('Searches and sorts the reviewers', function() {
+		cy.get('#reviewersGridFilter input[name="search"]').type('Hudson{enter}');
+		cy.get('#reviewersReportGridContainer tr.gridRow').should('have.length', 1).and('contain', 'Paul Hudson');
+
+		cy.get('#reviewersGridFilter input[name="search"]').clear().type('mailinator{enter}');
+		cy.contains('#reviewersReportGridContainer th button', 'Completed Reviews').click();
+		cy.contains('#reviewersReportGridContainer th', 'Completed Reviews').should('have.attr', 'aria-sort', 'descending');
+		cy.get('#reviewersReportGridContainer tr.gridRow').first().find('td').last().invoke('text').invoke('trim').should('equal', '2');
+		cy.get('#reviewersGridFilter input[name="search"]').should('have.value', 'mailinator');
+
+		cy.contains('#reviewersReportGridContainer th button', 'Completed Reviews').click();
+		cy.contains('#reviewersReportGridContainer th', 'Completed Reviews').should('have.attr', 'aria-sort', 'ascending');
+		cy.get('#reviewersReportGridContainer tr.gridRow').first().find('td').last().invoke('text').invoke('trim').should('equal', '0');
+
+		cy.contains('#reviewersGridFilter button', 'Clear search').click();
+		cy.get('#reviewersGridFilter input[name="search"]').should('have.value', '');
+		cy.get('#reviewersGridFilter button').contains('Clear search').should('not.exist');
+	});
+
 	it('Refuses a period that ends before it starts', function() {
 		cy.get('#startDateInterval').type('2026-12-31');
 		cy.get('#endDateInterval').type('2026-01-01');
