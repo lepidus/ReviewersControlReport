@@ -1,4 +1,4 @@
-{if !is_null($row->getId())}
+{if $row->getId() !== null}
 	{assign var=rowIdPrefix value="component-"|concat:$row->getGridId()}
 	{assign var=rowId value=$rowIdPrefix|concat:"-row-":$row->getId()}
 {else}
