@@ -17,6 +17,10 @@ class ReviewersControlReportDAO extends DAO
 {
     use RCRSubmissionUrl;
     use RCRStringLength;
+    private const COMPLETED_REVIEWS_OF_CONTEXT = 's.context_id = ?
+        AND ra.date_completed IS NOT NULL
+        AND ra.declined = 0
+        AND ra.cancelled = 0';
 
     public function getReviewersIds($journalId)
     {
@@ -35,12 +39,7 @@ class ReviewersControlReportDAO extends DAO
      */
     public function getReviewers(int $contextId): array
     {
-        $reviewers = [];
-        foreach ($this->getReviewerCollector($contextId)->getMany() as $reviewerUser) {
-            $reviewers[$reviewerUser->getId()] = $this->createReviewer($contextId, $reviewerUser);
-        }
-
-        return $reviewers;
+        return $this->createReviewers($contextId, $this->getReviewerCollector($contextId)->getMany()->all());
     }
 
     /**
@@ -55,10 +54,7 @@ class ReviewersControlReportDAO extends DAO
         $offset = $dbResultRange->getOffset() + max(0, ($dbResultRange->getPage() - 1) * $count);
         $collector->limit($count)->offset($offset);
 
-        $reviewers = [];
-        foreach ($collector->getMany() as $reviewerUser) {
-            $reviewers[$reviewerUser->getId()] = $this->createReviewer($contextId, $reviewerUser);
-        }
+        $reviewers = $this->createReviewers($contextId, $collector->getMany()->all());
 
         return new VirtualArrayIterator($reviewers, $totalCount, $dbResultRange->getPage(), $count);
     }
@@ -77,22 +73,54 @@ class ReviewersControlReportDAO extends DAO
         return Repo::user()->get((int) $reviewerId);
     }
 
-    private function createReviewer(int $contextId, $reviewerUser): RCRReviewerDTO
+    private function createReviewers(int $contextId, array $reviewerUsers): array
     {
-        $completedReviews = $this->getCompletedReviews($contextId, null, $reviewerUser->getId());
-        $reviewsSummary = new RCRReviewsSummary($completedReviews);
+        $reviewerIds = array_map(fn ($reviewerUser) => (int) $reviewerUser->getId(), $reviewerUsers);
+        $totals = $this->getReviewerTotals($contextId, $reviewerIds);
 
-        $reviewer = new RCRReviewerDTO(
-            $reviewerUser->getId(),
-            $reviewerUser->getEmail(),
-            $reviewerUser->getFullName(),
-            $reviewerUser->getLocalizedAffiliation(),
-            $reviewerUser->getInterestString(),
-            $reviewsSummary->getQualityAverage(),
-            $reviewsSummary->getTotal(),
-            $this->getReviewsOfTheGrid($completedReviews)
+        $reviewers = [];
+        foreach ($reviewerUsers as $reviewerUser) {
+            $reviewerTotals = $totals[$reviewerUser->getId()] ?? RCRReviewerTotals::withoutReviews();
+            $reviewers[$reviewerUser->getId()] = new RCRReviewerDTO(
+                $reviewerUser->getId(),
+                $reviewerUser->getEmail(),
+                $reviewerUser->getFullName(),
+                $reviewerUser->getLocalizedAffiliation(),
+                $reviewerUser->getInterestString(),
+                $reviewerTotals->getQualityAverage(),
+                $reviewerTotals->getCompletedReviews()
+            );
+        }
+
+        return $reviewers;
+    }
+
+    public function getReviewerTotals(int $contextId, array $reviewerIds): array
+    {
+        if (empty($reviewerIds)) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($reviewerIds), '?'));
+        $rows = $this->retrieve(
+            'SELECT ra.reviewer_id, COUNT(*) AS completed_reviews, AVG(ra.quality) AS quality_average
+                FROM review_assignments ra
+                    JOIN submissions s ON (s.submission_id = ra.submission_id)
+                WHERE ' . self::COMPLETED_REVIEWS_OF_CONTEXT . '
+                    AND ra.reviewer_id IN (' . $placeholders . ')
+                GROUP BY ra.reviewer_id',
+            array_merge([$contextId], array_map('intval', $reviewerIds))
         );
-        return $reviewer;
+
+        $totals = [];
+        foreach ($rows as $row) {
+            $totals[(int) $row->reviewer_id] = new RCRReviewerTotals(
+                (int) $row->completed_reviews,
+                $row->quality_average === null ? null : (float) $row->quality_average
+            );
+        }
+
+        return $totals;
     }
 
     /**
@@ -166,10 +194,7 @@ class ReviewersControlReportDAO extends DAO
                     ra.recommendation, ra.quality, s.stage_id AS submission_stage_id
                 FROM review_assignments ra
                     JOIN submissions s ON (s.submission_id = ra.submission_id)
-                WHERE s.context_id = ?
-                    AND ra.date_completed IS NOT NULL
-                    AND ra.declined = 0
-                    AND ra.cancelled = 0';
+                WHERE ' . self::COMPLETED_REVIEWS_OF_CONTEXT;
 
         if (!is_null($reviewerId)) {
             $sql .= ' AND ra.reviewer_id = ?';

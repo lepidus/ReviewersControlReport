@@ -1,62 +1,59 @@
 <?php
 
+use APP\core\Application;
 use APP\plugins\generic\reviewersControlReport\classes\RCRReviewerDTO;
-use APP\plugins\generic\reviewersControlReport\classes\RCRSubmissionAccess;
 use APP\plugins\generic\reviewersControlReport\controllers\grid\ReviewersGridRow;
 use APP\plugins\generic\reviewersControlReport\ReviewersControlReportPlugin;
+use PKP\core\Dispatcher;
+use PKP\core\PKPRequest;
 
 require_once __DIR__ . '/../ReviewersControlReportTestCase.php';
 
 class ReviewersGridRowTest extends ReviewersControlReportTestCase
 {
-    public function testReviewsOfSubmissionsTheUserCannotOpenLoseTheirLink()
+    public function testReviewsAreFetchedFromTheGridForTheReviewerOfTheRow()
     {
-        $row = $this->createRow(RCRSubmissionAccess::toSubmissions([11]));
-        $reviewer = $this->reviewerWithReviewsOf([11, 12]);
+        $reviewerId = 7;
+        $request = $this->createMock(PKPRequest::class);
+        $dispatcher = $this->createMock(Dispatcher::class);
+        $request->method('getDispatcher')->willReturn($dispatcher);
+        $dispatcher->expects($this->once())
+            ->method('url')
+            ->with(
+                $request,
+                Application::ROUTE_COMPONENT,
+                null,
+                'plugins.generic.reviewersControlReport.controllers.grid.ReviewersGridHandler',
+                'fetchReviews',
+                null,
+                ['reviewerId' => $reviewerId]
+            )
+            ->willReturn('https://example.test/fetch-reviews?reviewerId=7');
+
+        $row = $this->createRow();
+        $row->setId($reviewerId);
+        $method = new ReflectionMethod($row, 'buildReviewsUrl');
+
+        $this->assertSame('https://example.test/fetch-reviews?reviewerId=7', $method->invoke($row, $request));
+    }
+
+    public function testRowOffersReviewsOnlyWhenTheReviewerCompletedSome()
+    {
+        $this->assertTrue($this->rowOfReviewerWithCompletedReviews(2)->hasReviews());
+        $this->assertFalse($this->rowOfReviewerWithCompletedReviews(0)->hasReviews());
+    }
+
+    private function rowOfReviewerWithCompletedReviews(int $completedReviews): ReviewersGridRow
+    {
+        $row = $this->createRow();
+        $reviewer = new RCRReviewerDTO(7, 'walter@example.test', 'Walter Salles', '', '', '', $completedReviews);
         $row->setData($reviewer);
 
-        $reviews = $row->getReviews();
-
-        $this->assertSame('https://example.test/11', $reviews[0]['url']);
-        $this->assertSame('', $reviews[1]['url']);
-        $this->assertSame('Submission 12', $reviews[1]['title']);
+        return $row;
     }
 
-    public function testReviewsKeepTheirLinkForWhoOpensEverySubmission()
+    private function createRow(): ReviewersGridRow
     {
-        $row = $this->createRow(RCRSubmissionAccess::toEverySubmission());
-        $reviewer = $this->reviewerWithReviewsOf([11, 12]);
-        $row->setData($reviewer);
-
-        $this->assertSame(
-            ['https://example.test/11', 'https://example.test/12'],
-            array_column($row->getReviews(), 'url')
-        );
-    }
-
-    public function testReviewsHaveNoLinkWhenTheRowKnowsNoAccess()
-    {
-        $row = new ReviewersGridRow($this->createStub(ReviewersControlReportPlugin::class));
-        $reviewer = $this->reviewerWithReviewsOf([11]);
-        $row->setData($reviewer);
-
-        $this->assertSame('', $row->getReviews()[0]['url']);
-    }
-
-    private function createRow(RCRSubmissionAccess $submissionAccess): ReviewersGridRow
-    {
-        return new ReviewersGridRow($this->createStub(ReviewersControlReportPlugin::class), false, $submissionAccess);
-    }
-
-    private function reviewerWithReviewsOf(array $submissionIds): RCRReviewerDTO
-    {
-        $reviews = array_map(fn (int $submissionId) => [
-            'submissionId' => $submissionId,
-            'title' => 'Submission ' . $submissionId,
-            'url' => 'https://example.test/' . $submissionId,
-            'dateCompleted' => '2026-01-15',
-        ], $submissionIds);
-
-        return new RCRReviewerDTO(7, 'walter@example.test', 'Walter Salles', '', '', '', count($reviews), $reviews);
+        return new ReviewersGridRow($this->createStub(ReviewersControlReportPlugin::class));
     }
 }

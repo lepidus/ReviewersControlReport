@@ -65,6 +65,31 @@ class ReviewersGridAuthorizationTest extends ReviewersControlReportTestCase
         $this->assertFalse($this->authorizeAs(Role::ROLE_ID_AUTHOR, 'fetchGrid'));
     }
 
+    public function testSectionEditorsFetchTheReviewsOfAReviewer()
+    {
+        $this->assertTrue($this->authorizeAs(Role::ROLE_ID_SUB_EDITOR, 'fetchReviews'));
+    }
+
+    public function testReviewersDoNotFetchTheReviewsOfAReviewer()
+    {
+        $this->assertFalse($this->authorizeAs(Role::ROLE_ID_REVIEWER, 'fetchReviews'));
+    }
+
+    public function testFetchedReviewsLinkOnlyTheSubmissionsTheSectionEditorIsAssignedTo()
+    {
+        $reviewerId = $this->createUser(['userName' => 'rcr' . uniqid()]);
+        $assignedSubmissionId = $this->createSubmission($this->contextId, 'Central do Brasil');
+        $unassignedSubmissionId = $this->createSubmission($this->contextId, 'Abril Despedaçado');
+        $this->createCompletedReview($assignedSubmissionId, $reviewerId, '2026-01-15 14:32:00');
+        $this->createCompletedReview($unassignedSubmissionId, $reviewerId, '2026-02-15 14:32:00');
+
+        $handler = $this->handlerAuthorizedAs(Role::ROLE_ID_SUB_EDITOR, [$assignedSubmissionId]);
+        $html = $handler->fetchReviews(['reviewerId' => $reviewerId], Application::get()->getRequest())->getContent();
+
+        $this->assertMatchesRegularExpression('/<a href="[^"]+">Central do Brasil<\/a>/', $html);
+        $this->assertStringContainsString('>Abril Despedaçado</td>', $html);
+    }
+
     public function testUndeclaredOperationsAreDeniedToManagers()
     {
         $this->assertFalse($this->authorizeAs(Role::ROLE_ID_MANAGER, 'enable'));
@@ -122,6 +147,11 @@ class ReviewersGridAuthorizationTest extends ReviewersControlReportTestCase
 
     private function submissionAccessAs(int $roleId, array $assignedSubmissionIds = []): RCRSubmissionAccess
     {
+        return $this->handlerAuthorizedAs($roleId, $assignedSubmissionIds)->getSubmissionAccessOfCurrentUser();
+    }
+
+    private function handlerAuthorizedAs(int $roleId, array $assignedSubmissionIds = []): ReviewersGridHandler
+    {
         $userId = $this->createUser(['userName' => 'rcr' . uniqid()]);
         $userGroupId = $this->giveUserTheRole($userId, $roleId, $this->contextId);
         $stageAssignmentDao = DAORegistry::getDAO('StageAssignmentDAO');
@@ -132,7 +162,7 @@ class ReviewersGridAuthorizationTest extends ReviewersControlReportTestCase
         $this->authorizeHandler($handler, $userId, $roleId, 'fetchGrid');
         $handler->initialize(Application::get()->getRequest());
 
-        return $handler->getSubmissionAccessOfCurrentUser();
+        return $handler;
     }
 
     private function mayEditUsersAs(int $roleId): bool
@@ -150,7 +180,11 @@ class ReviewersGridAuthorizationTest extends ReviewersControlReportTestCase
 
     private function createGridHandler(): ReviewersGridHandler
     {
-        return new ReviewersGridHandler($this->createMock(ReviewersControlReportPlugin::class));
+        $plugin = $this->createStub(ReviewersControlReportPlugin::class);
+        $plugin->method('getTemplateResource')
+            ->willReturnCallback(fn (string $template) => 'file:' . dirname(__DIR__, 2) . '/templates/' . $template);
+
+        return new ReviewersGridHandler($plugin);
     }
 
     private function authorizeHandler(ReviewersGridHandler $handler, int $userId, int $roleId, string $operation): bool

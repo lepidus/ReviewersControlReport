@@ -6,7 +6,9 @@ use APP\core\Application;
 use APP\plugins\generic\reviewersControlReport\classes\RCRSubmissionAccess;
 use APP\plugins\generic\reviewersControlReport\classes\ReviewersControlReportDAO;
 use APP\plugins\generic\reviewersControlReport\ReviewersControlReportPlugin;
+use APP\template\TemplateManager;
 use PKP\controllers\grid\feature\PagingFeature;
+use PKP\core\JSONMessage;
 use PKP\controllers\grid\GridColumn;
 use PKP\controllers\grid\GridHandler;
 use PKP\security\authorization\ContextAccessPolicy;
@@ -29,6 +31,7 @@ class ReviewersGridHandler extends GridHandler
                 'fetchGrid',
                 'fetchCategory',
                 'fetchRow',
+                'fetchReviews',
             )
         );
     }
@@ -83,7 +86,28 @@ class ReviewersGridHandler extends GridHandler
 
     protected function getRowInstance()
     {
-        return new ReviewersGridRow($this->plugin, $this->canCurrentUserEditUsers(), $this->getSubmissionAccessOfCurrentUser());
+        return new ReviewersGridRow($this->plugin, $this->canCurrentUserEditUsers());
+    }
+
+    public function fetchReviews($args, $request): JSONMessage
+    {
+        $reviewersControlReportDAO = new ReviewersControlReportDAO();
+        $completedReviews = $reviewersControlReportDAO->getCompletedReviews(
+            (int) $this->getContextId(),
+            null,
+            (int) ($args['reviewerId'] ?? 0)
+        );
+        $reviews = $this->getSubmissionAccessOfCurrentUser()->withLinksItCanOpen(
+            $reviewersControlReportDAO->getReviewsOfTheGrid($completedReviews)
+        );
+
+        $templateManager = TemplateManager::getManager($request);
+        $templateManager->assign([
+            'reviews' => $reviews,
+            'columnsCount' => $this->getColumnsCount('indent'),
+        ]);
+
+        return new JSONMessage(true, $templateManager->fetch($this->plugin->getTemplateResource('gridReviews.tpl')));
     }
 
     public function getSubmissionAccessOfCurrentUser(): RCRSubmissionAccess

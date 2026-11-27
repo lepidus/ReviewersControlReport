@@ -56,7 +56,7 @@ class GridReviewsTemplateTest extends ReviewersControlReportTestCase
         ]);
 
         $this->assertSame(1, substr_count($html, 'reviewersControlReport__reviewsHeader'));
-        $this->assertSame(2, substr_count($html, 'reviewersControlReport__review '));
+        $this->assertSame(2, substr_count($html, 'class="reviewersControlReport__review"'));
         $this->assertStringContainsString('>Submission Title</th>', $html);
         $this->assertStringContainsString('>Date Completed</th>', $html);
     }
@@ -85,7 +85,6 @@ class GridReviewsTemplateTest extends ReviewersControlReportTestCase
     {
         $templateManager = TemplateManager::getManager($this->requestWithoutSession());
         $templateManager->assign([
-            'rowId' => 'component-grid-row-1',
             'reviews' => $reviews,
             'columnsCount' => 6,
             'dateFormatShort' => $dateFormatShort,

@@ -219,6 +219,52 @@ class CompletedReviewsQueryTest extends ReviewersControlReportTestCase
         return count($queries);
     }
 
+    public function testTotalsCountTheCompletedReviewsAndAverageTheirRatedQuality()
+    {
+        $this->createReviewAssignment($this->submissionOfContext, '2026-01-15 14:32:00', ['quality' => 4]);
+        $this->createReviewAssignment($this->submissionOfContext, '2026-02-15 14:32:00', ['quality' => 5]);
+        $this->createReviewAssignment($this->submissionOfContext, '2026-03-15 14:32:00', ['quality' => null]);
+        $this->createReviewAssignment($this->submissionOfContext, null);
+        $this->createReviewAssignment($this->submissionOfOtherContext, '2026-03-15 14:32:00', ['quality' => 1]);
+
+        $totals = $this->dao->getReviewerTotals($this->contextId, [$this->reviewerId])[$this->reviewerId];
+
+        $this->assertSame(3, $totals->getCompletedReviews());
+        $this->assertSame('4.50', $totals->getQualityAverage());
+    }
+
+    public function testTotalsLeaveOutReviewersWithoutCompletedReviews()
+    {
+        $reviewerWithoutReviews = $this->createReviewer();
+        $this->createReviewAssignment($this->submissionOfContext, '2026-01-15 14:32:00');
+
+        $totals = $this->dao->getReviewerTotals($this->contextId, [$this->reviewerId, $reviewerWithoutReviews]);
+
+        $this->assertSame([$this->reviewerId], array_keys($totals));
+    }
+
+    public function testReviewersPageReadsTheReviewsOfAllItsReviewersInASingleQuery()
+    {
+        $this->giveUserTheRole($this->reviewerId, Role::ROLE_ID_REVIEWER, $this->contextId);
+        $this->createReviewAssignment($this->submissionOfContext, '2026-01-15 14:32:00');
+        for ($i = 0; $i < 3; $i++) {
+            $reviewerId = $this->createReviewer();
+            $this->giveUserTheRole($reviewerId, Role::ROLE_ID_REVIEWER, $this->contextId);
+            $this->createReviewAssignment($this->submissionOfContext, '2026-02-15 14:32:00', ['reviewerId' => $reviewerId]);
+            $this->createReviewAssignment($this->submissionOfContext, '2026-03-15 14:32:00', ['reviewerId' => $reviewerId]);
+        }
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $page = $this->dao->getReviewersPage($this->contextId, new DBResultRange(10, 1));
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $reviewQueries = array_filter($queries, fn ($query) => str_contains($query['query'], 'review_assignments'));
+        $this->assertCount(1, $reviewQueries);
+        $this->assertCount(4, $page->toArray());
+    }
+
     public function testCompletedReviewCarriesTheDataTheReportNeeds()
     {
         $this->createReviewAssignment($this->submissionOfContext, '2026-01-15 14:32:00');

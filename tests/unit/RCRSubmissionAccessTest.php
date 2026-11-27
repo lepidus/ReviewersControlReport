@@ -27,4 +27,30 @@ class RCRSubmissionAccessTest extends ReviewersControlReportTestCase
     {
         $this->assertFalse(RCRSubmissionAccess::toSubmissions([])->canOpen(11));
     }
+
+    public function testReviewsOfSubmissionsItCannotOpenLoseTheirLink()
+    {
+        $reviews = RCRSubmissionAccess::toSubmissions([11])->withLinksItCanOpen($this->reviewsOf([11, 12]));
+
+        $this->assertSame('https://example.test/11', $reviews[0]['url']);
+        $this->assertSame('', $reviews[1]['url']);
+        $this->assertSame('Submission 12', $reviews[1]['title']);
+    }
+
+    public function testReviewsKeepTheirLinkWhenItOpensEverySubmission()
+    {
+        $reviews = RCRSubmissionAccess::toEverySubmission()->withLinksItCanOpen($this->reviewsOf([11, 12]));
+
+        $this->assertSame(['https://example.test/11', 'https://example.test/12'], array_column($reviews, 'url'));
+    }
+
+    private function reviewsOf(array $submissionIds): array
+    {
+        return array_map(fn (int $submissionId) => [
+            'submissionId' => $submissionId,
+            'title' => 'Submission ' . $submissionId,
+            'url' => 'https://example.test/' . $submissionId,
+            'dateCompleted' => '2026-01-15',
+        ], $submissionIds);
+    }
 }
