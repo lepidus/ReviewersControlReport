@@ -116,5 +116,8 @@ msgstr "Revisores"
 msgid "plugins.reports.reviewersControlReport.reviewersList.description"
 msgstr "Los revisores de esta revista y las revisiones que han completado."
 
+msgid "plugins.reports.reviewersControlReport.reviewsNotLoaded"
+msgstr "No se pudieron cargar las revisiones. Contraiga y expanda la fila para intentarlo de nuevo."
+
 msgid "plugins.reports.reviewersControlReport.field.reviewerName"
 msgstr "Revisor"
