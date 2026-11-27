@@ -4,7 +4,6 @@ namespace APP\plugins\generic\reviewersControlReport\classes;
 
 use APP\core\Application;
 use APP\facades\Repo;
-use APP\plugins\generic\reviewersControlReport\classes\traits\RCRStringLength;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use PKP\core\VirtualArrayIterator;
@@ -15,8 +14,6 @@ use PKP\user\Collector as UserCollector;
 
 class ReviewersControlReportDAO
 {
-    use RCRStringLength;
-
     public function getReviewersIds(int $contextId): array
     {
         return Repo::user()->getCollector()
@@ -126,10 +123,7 @@ class ReviewersControlReportDAO
         foreach ($completedReviews as $completedReview) {
             $reviews[] = [
                 'submissionId' => (int) $completedReview->getSubmissionId(),
-                'title' => $this->formatStringLength(
-                    $this->getPlainTextTitle($completedReview->getSubmissionTitle()),
-                    40
-                ),
+                'title' => $this->getPlainTextTitle($completedReview->getSubmissionTitle()),
                 'url' => $this->getSubmissionWorkflowUrl($completedReview->getSubmissionId()),
                 'dateCompleted' => date('Y-m-d', strtotime($completedReview->getDateCompleted())),
             ];
@@ -140,7 +134,7 @@ class ReviewersControlReportDAO
 
     /**
      * Titles may carry inline markup such as <i>, which the grid shows as
-     * plain text: truncating markup could leave a tag open.
+     * plain text.
      */
     private function getPlainTextTitle(string $title): string
     {

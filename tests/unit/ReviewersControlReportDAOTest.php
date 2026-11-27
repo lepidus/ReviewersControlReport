@@ -44,15 +44,14 @@ class ReviewersControlReportDAOTest extends ReviewersControlReportTestCase
         $this->assertStringNotContainsString('onerror', $review['title']);
     }
 
-    public function testLongSubmissionTitleIsTruncated()
+    public function testLongSubmissionTitleIsShownInFull()
     {
         $dao = new TestableReviewersControlReportDAO();
+        $title = 'Developing efficacy beliefs in the classroom: a study of novice teachers and their mentors';
 
-        $review = $dao->getReviewsOfTheGrid([
-            $this->completedReviewOfTitle(str_repeat('a', 60)),
-        ])[0];
+        $review = $dao->getReviewsOfTheGrid([$this->completedReviewOfTitle($title)])[0];
 
-        $this->assertSame(str_repeat('a', 37) . '...', $review['title']);
+        $this->assertSame($title, $review['title']);
     }
 
     private function completedReviewOfTitle(string $title): RCRCompletedReview
