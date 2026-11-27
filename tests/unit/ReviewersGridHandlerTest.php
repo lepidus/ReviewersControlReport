@@ -2,6 +2,7 @@
 
 use APP\journal\Journal;
 use APP\plugins\generic\reviewersControlReport\controllers\grid\ReviewersGridHandler;
+use APP\plugins\generic\reviewersControlReport\ReviewersControlReportPlugin;
 use PKP\core\PKPComponentRouter;
 use PKP\core\PKPRequest;
 
@@ -17,7 +18,7 @@ class ReviewersGridHandlerTest extends ReviewersControlReportTestCase
         $request->method('getContext')->willReturn($context);
         $request->method('getRouter')->willReturn($this->createMock(PKPComponentRouter::class));
 
-        $gridHandler = new ReviewersGridHandler();
+        $gridHandler = new ReviewersGridHandler($this->createStub(ReviewersControlReportPlugin::class));
         $gridHandler->initialize($request);
 
         $this->assertEmpty($gridHandler->getTitle());

@@ -46,7 +46,7 @@ class ReviewersControlReportPlugin extends GenericPlugin
         $component = &$params[0];
         if ($component == 'plugins.generic.reviewersControlReport.controllers.grid.ReviewersGridHandler') {
             $handler = &$params[2];
-            $handler = new ReviewersGridHandler();
+            $handler = new ReviewersGridHandler($this);
             return true;
         }
         return false;

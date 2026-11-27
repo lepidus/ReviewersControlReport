@@ -93,6 +93,23 @@ describe('Reviewers Control Report - Report generation', function() {
 		});
 	});
 
+	it('Loads the reviews of a reviewer once, when the row is first expanded', function() {
+		cy.intercept('GET', '**/reviewers-grid/fetch-reviews*').as('reviews');
+		cy.contains('#reviewersReportGridContainer tr.gridRow', 'Paul Hudson').as('reviewerRow');
+		cy.get('.reviewersControlReport__review').should('not.exist');
+
+		cy.get('@reviewerRow').find('a.show_extras, a.hide_extras').click();
+		cy.wait('@reviews');
+		cy.contains('.reviewersControlReport__review', reviewedSubmission.substring(0, 30)).should('be.visible');
+
+		cy.get('@reviewerRow').find('a.show_extras, a.hide_extras').click();
+		cy.contains('.reviewersControlReport__review', reviewedSubmission.substring(0, 30)).should('not.be.visible');
+
+		cy.get('@reviewerRow').find('a.show_extras, a.hide_extras').click();
+		cy.contains('.reviewersControlReport__review', reviewedSubmission.substring(0, 30)).should('be.visible');
+		cy.get('@reviews.all').should('have.length', 1);
+	});
+
 	it('Refuses a period that ends before it starts', function() {
 		cy.get('#startDateInterval').type('2026-12-31');
 		cy.get('#endDateInterval').type('2026-01-01');

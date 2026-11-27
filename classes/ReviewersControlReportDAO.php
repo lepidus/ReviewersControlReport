@@ -5,6 +5,7 @@ namespace APP\plugins\generic\reviewersControlReport\classes;
 use APP\core\Application;
 use APP\facades\Repo;
 use APP\plugins\generic\reviewersControlReport\classes\traits\RCRStringLength;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use PKP\core\VirtualArrayIterator;
 use PKP\db\DBResultRange;
@@ -33,12 +34,7 @@ class ReviewersControlReportDAO
      */
     public function getReviewers(int $contextId): array
     {
-        $reviewers = [];
-        foreach ($this->getReviewerCollector($contextId)->getMany() as $reviewerUser) {
-            $reviewers[$reviewerUser->getId()] = $this->createReviewer($contextId, $reviewerUser);
-        }
-
-        return $reviewers;
+        return $this->createReviewers($contextId, $this->getReviewerCollector($contextId)->getMany()->all());
     }
 
     /**
@@ -53,10 +49,7 @@ class ReviewersControlReportDAO
         $offset = $dbResultRange->getOffset() + max(0, ($dbResultRange->getPage() - 1) * $count);
         $collector->limit($count)->offset($offset);
 
-        $reviewers = [];
-        foreach ($collector->getMany() as $reviewerUser) {
-            $reviewers[$reviewerUser->getId()] = $this->createReviewer($contextId, $reviewerUser);
-        }
+        $reviewers = $this->createReviewers($contextId, $collector->getMany()->all());
 
         return new VirtualArrayIterator($reviewers, $totalCount, $dbResultRange->getPage(), $count);
     }
@@ -70,21 +63,53 @@ class ReviewersControlReportDAO
             ->orderBy(UserCollector::ORDERBY_FAMILYNAME, UserCollector::ORDER_DIR_ASC);
     }
 
-    private function createReviewer(int $contextId, $reviewerUser): RCRReviewerDTO
+    private function createReviewers(int $contextId, array $reviewerUsers): array
     {
-        $completedReviews = $this->getCompletedReviews($contextId, null, $reviewerUser->getId());
-        $reviewsSummary = new RCRReviewsSummary($completedReviews);
+        $reviewerIds = array_map(fn ($reviewerUser) => (int) $reviewerUser->getId(), $reviewerUsers);
+        $totals = $this->getReviewerTotals($contextId, $reviewerIds);
 
-        return new RCRReviewerDTO(
-            $reviewerUser->getId(),
-            $reviewerUser->getEmail(),
-            $reviewerUser->getFullName(true, false, Locale::getLocale()),
-            (string) $reviewerUser->getLocalizedAffiliation(),
-            $reviewerUser->getInterestString(),
-            $reviewsSummary->getQualityAverage(),
-            $reviewsSummary->getTotal(),
-            $this->getReviewsOfTheGrid($completedReviews)
-        );
+        $reviewers = [];
+        foreach ($reviewerUsers as $reviewerUser) {
+            $reviewerTotals = $totals[$reviewerUser->getId()] ?? RCRReviewerTotals::withoutReviews();
+            $reviewers[$reviewerUser->getId()] = new RCRReviewerDTO(
+                $reviewerUser->getId(),
+                $reviewerUser->getEmail(),
+                $reviewerUser->getFullName(true, false, Locale::getLocale()),
+                (string) $reviewerUser->getLocalizedAffiliation(),
+                $reviewerUser->getInterestString(),
+                $reviewerTotals->getQualityAverage(),
+                $reviewerTotals->getCompletedReviews()
+            );
+        }
+
+        return $reviewers;
+    }
+
+    public function getReviewerTotals(int $contextId, array $reviewerIds): array
+    {
+        if (empty($reviewerIds)) {
+            return [];
+        }
+
+        $rows = $this->completedReviewsOfContext($contextId)
+            ->whereIn('ra.reviewer_id', $reviewerIds)
+            ->groupBy('ra.reviewer_id')
+            ->select([
+                'ra.reviewer_id',
+                DB::raw('COUNT(*) as completed_reviews'),
+                DB::raw('AVG(ra.quality) as quality_average'),
+            ])
+            ->get();
+
+        $totals = [];
+        foreach ($rows as $row) {
+            $totals[(int) $row->reviewer_id] = new RCRReviewerTotals(
+                (int) $row->completed_reviews,
+                $row->quality_average === null ? null : (float) $row->quality_average
+            );
+        }
+
+        return $totals;
     }
 
     /**
@@ -170,12 +195,7 @@ class ReviewersControlReportDAO
      */
     public function getCompletedReviews(int $contextId, ?RCRClosedDateInterval $interval = null, ?int $reviewerId = null): array
     {
-        $query = DB::table('review_assignments as ra')
-            ->join('submissions as s', 's.submission_id', '=', 'ra.submission_id')
-            ->where('s.context_id', $contextId)
-            ->whereNotNull('ra.date_completed')
-            ->where('ra.declined', 0)
-            ->where('ra.cancelled', 0)
+        $query = $this->completedReviewsOfContext($contextId)
             ->select([
                 'ra.reviewer_id',
                 'ra.submission_id',
@@ -221,6 +241,16 @@ class ReviewersControlReportDAO
         }
 
         return $completedReviews;
+    }
+
+    private function completedReviewsOfContext(int $contextId): Builder
+    {
+        return DB::table('review_assignments as ra')
+            ->join('submissions as s', 's.submission_id', '=', 'ra.submission_id')
+            ->where('s.context_id', $contextId)
+            ->whereNotNull('ra.date_completed')
+            ->where('ra.declined', 0)
+            ->where('ra.cancelled', 0);
     }
 
     /**

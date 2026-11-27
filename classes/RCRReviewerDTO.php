@@ -16,9 +16,8 @@ class RCRReviewerDTO extends DataObject
     private $interests;
     private $qualityAverage;
     private $totalReviewedSubmissions;
-    private $completedReviews;
 
-    public function __construct($id, $email, $fullName, $affiliation, $interests, $qualityAverage, $totalReviewedSubmissions, $completedReviews)
+    public function __construct($id, $email, $fullName, $affiliation, $interests, $qualityAverage, $totalReviewedSubmissions)
     {
         $this->id = (int) $id;
         $this->setData('id', $id);
@@ -28,7 +27,6 @@ class RCRReviewerDTO extends DataObject
         $this->interests = $this->formatStringLength($interests);
         $this->qualityAverage = $qualityAverage;
         $this->totalReviewedSubmissions = $totalReviewedSubmissions;
-        $this->completedReviews = $completedReviews;
     }
 
     public function getId(): int
@@ -67,10 +65,5 @@ class RCRReviewerDTO extends DataObject
     public function getTotalReviewedSubmissions(): int
     {
         return $this->totalReviewedSubmissions;
-    }
-
-    public function getCompletedReviews(): array
-    {
-        return $this->completedReviews;
     }
 }
