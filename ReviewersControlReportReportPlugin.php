@@ -17,7 +17,6 @@ namespace APP\plugins\generic\reviewersControlReport;
 use APP\plugins\generic\reviewersControlReport\classes\ReviewersControlReportForm;
 use APP\template\TemplateManager;
 use PKP\config\Config;
-use PKP\i18n\PKPLocale;
 use PKP\plugins\ReportPlugin;
 
 class ReviewersControlReportReportPlugin extends ReportPlugin
@@ -49,10 +48,6 @@ class ReviewersControlReportReportPlugin extends ReportPlugin
 
     public function display($args, $request): void
     {
-        PKPLocale::requireComponents(
-            LOCALE_COMPONENT_PKP_GRID
-        );
-
         $form = new ReviewersControlReportForm($this);
 
         if ($request->isPost()) {

@@ -8,7 +8,6 @@ use APP\plugins\generic\reviewersControlReport\ReviewersControlReportPlugin;
 use PKP\controllers\grid\feature\PagingFeature;
 use PKP\controllers\grid\GridColumn;
 use PKP\controllers\grid\GridHandler;
-use PKP\i18n\PKPLocale;
 use PKP\security\authorization\ContextAccessPolicy;
 use PKP\security\Role;
 
@@ -45,13 +44,6 @@ class ReviewersGridHandler extends GridHandler
 
         $context = $request->getContext();
         $this->contextId = $context->getId();
-
-        PKPLocale::requireComponents(
-            LOCALE_COMPONENT_PKP_USER,
-            LOCALE_COMPONENT_PKP_MANAGER,
-            LOCALE_COMPONENT_APP_MANAGER,
-            LOCALE_COMPONENT_PKP_SUBMISSION
-        );
 
         $cellProvider = new ReviewersGridCellProvider();
 
