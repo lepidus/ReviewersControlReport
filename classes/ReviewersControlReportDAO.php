@@ -3,7 +3,6 @@
 namespace APP\plugins\generic\reviewersControlReport\classes;
 
 use APP\facades\Repo;
-use APP\plugins\generic\reviewersControlReport\classes\traits\RCRStringLength;
 use APP\plugins\generic\reviewersControlReport\classes\traits\RCRSubmissionUrl;
 use PKP\db\DAO;
 use PKP\core\VirtualArrayIterator;
@@ -16,7 +15,6 @@ use PKP\user\Collector;
 class ReviewersControlReportDAO extends DAO
 {
     use RCRSubmissionUrl;
-    use RCRStringLength;
     private const COMPLETED_REVIEWS_OF_CONTEXT = 's.context_id = ?
         AND ra.date_completed IS NOT NULL
         AND ra.declined = 0
@@ -137,10 +135,7 @@ class ReviewersControlReportDAO extends DAO
         foreach ($completedReviews as $completedReview) {
             $reviews[] = [
                 'submissionId' => (int) $completedReview->getSubmissionId(),
-                'title' => $this->formatStringLength(
-                    $this->getPlainTextTitle($completedReview->getSubmissionTitle()),
-                    40
-                ),
+                'title' => $this->getPlainTextTitle($completedReview->getSubmissionTitle()),
                 'url' => $this->getSubmissionWorkflowUrl(
                     $completedReview->getSubmissionId(),
                     $completedReview->getSubmissionStageId()
@@ -154,7 +149,7 @@ class ReviewersControlReportDAO extends DAO
 
     /**
      * Titles may carry inline markup such as <i>, which the grid shows as
-     * plain text: truncating markup could leave a tag open.
+     * plain text.
      */
     private function getPlainTextTitle(string $title): string
     {
