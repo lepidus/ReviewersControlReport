@@ -3,6 +3,7 @@
 namespace APP\plugins\generic\reviewersControlReport\controllers\grid;
 
 use APP\core\Application;
+use APP\plugins\generic\reviewersControlReport\classes\RCRReviewersFilter;
 use APP\plugins\generic\reviewersControlReport\classes\RCRSubmissionAccess;
 use APP\plugins\generic\reviewersControlReport\classes\ReviewersControlReportDAO;
 use APP\plugins\generic\reviewersControlReport\ReviewersControlReportPlugin;
@@ -80,8 +81,61 @@ class ReviewersGridHandler extends GridHandler
         $rangeInfo = $this->getGridRangeInfo($request, $this->getId());
         $reviewersControlReportDAO = new ReviewersControlReportDAO();
         return $rangeInfo
-            ? $reviewersControlReportDAO->getReviewersPage($contextId, $rangeInfo)
+            ? $reviewersControlReportDAO->getReviewersPage($contextId, $rangeInfo, $this->createFilter((array) $filter))
             : $reviewersControlReportDAO->getReviewers($contextId);
+    }
+
+    protected function getFilterForm()
+    {
+        return $this->plugin->getTemplateResource('gridFilter.tpl');
+    }
+
+    protected function isFilterFormCollapsible()
+    {
+        return false;
+    }
+
+    public function getFilterSelectionData($request)
+    {
+        return RCRReviewersFilter::fromValues(
+            $this->stringOrNull($request->getUserVar('orderBy')),
+            $this->stringOrNull($request->getUserVar('orderDirection'))
+        )->toArray();
+    }
+
+    protected function renderFilter($request, $filterData = [])
+    {
+        $defaultDirections = RCRReviewersFilter::getSortableColumns();
+        $sortableColumns = [];
+        $headerIndex = 0;
+        foreach ($this->getColumns() as $column) {
+            if ($column->hasFlag('indent')) {
+                continue;
+            }
+            if (isset($defaultDirections[$column->getId()])) {
+                $sortableColumns[] = [
+                    'headerIndex' => $headerIndex,
+                    'orderBy' => $column->getId(),
+                    'defaultDirection' => $defaultDirections[$column->getId()],
+                ];
+            }
+            $headerIndex++;
+        }
+
+        return parent::renderFilter($request, array_merge($filterData, ['sortableColumns' => $sortableColumns]));
+    }
+
+    private function createFilter(array $filterSelectionData): RCRReviewersFilter
+    {
+        return RCRReviewersFilter::fromValues(
+            $filterSelectionData['orderBy'] ?? null,
+            $filterSelectionData['orderDirection'] ?? null
+        );
+    }
+
+    private function stringOrNull($value): ?string
+    {
+        return is_string($value) ? $value : null;
     }
 
     protected function getRowInstance()

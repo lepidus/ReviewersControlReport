@@ -2,8 +2,11 @@
 
 namespace APP\plugins\generic\reviewersControlReport\classes;
 
+use APP\core\Application;
 use APP\facades\Repo;
 use APP\plugins\generic\reviewersControlReport\classes\traits\RCRSubmissionUrl;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 use PKP\db\DAO;
 use PKP\core\VirtualArrayIterator;
 use PKP\db\DBResultRange;
@@ -37,24 +40,129 @@ class ReviewersControlReportDAO extends DAO
      */
     public function getReviewers(int $contextId): array
     {
-        return $this->createReviewers($contextId, $this->getReviewerCollector($contextId)->getMany()->all());
+        $reviewerUsers = $this->getReviewerCollector($contextId)->getMany()->all();
+        $reviewerIds = array_map(fn ($reviewerUser) => (int) $reviewerUser->getId(), $reviewerUsers);
+
+        return $this->createReviewers($reviewerUsers, $this->getReviewerTotals($contextId, $reviewerIds));
     }
 
     /**
      * One page of reviewers, in the iterator the grid pages through.
      */
-    public function getReviewersPage(int $contextId, DBResultRange $dbResultRange): VirtualArrayIterator
+    public function getReviewersPage(int $contextId, DBResultRange $dbResultRange, ?RCRReviewersFilter $filter = null): VirtualArrayIterator
     {
-        $collector = $this->getReviewerCollector($contextId);
-        $totalCount = $collector->getCount();
+        $filter ??= RCRReviewersFilter::fromValues(null, null);
+        $query = $this->reviewersOfContext($contextId);
+        $totalCount = (clone $query)->count();
 
         $count = $dbResultRange->getCount();
         $offset = $dbResultRange->getOffset() + max(0, ($dbResultRange->getPage() - 1) * $count);
-        $collector->limit($count)->offset($offset);
+        $rows = $this->orderReviewers($query, $contextId, $filter)
+            ->limit($count)
+            ->offset($offset)
+            ->get(['u.user_id', 'totals.completed_reviews', 'totals.quality_average']);
 
-        $reviewers = $this->createReviewers($contextId, $collector->getMany()->all());
+        $totals = [];
+        foreach ($rows as $row) {
+            if ($row->completed_reviews !== null) {
+                $totals[(int) $row->user_id] = $this->createTotals($row);
+            }
+        }
+        $reviewerIds = $rows->pluck('user_id')->map(fn ($userId) => (int) $userId)->all();
+        $reviewerUsers = Repo::user()->getCollector()
+            ->filterByUserIds($reviewerIds)
+            ->filterByStatus(Collector::STATUS_ALL)
+            ->getMany()
+            ->keyBy(fn ($reviewerUser) => (int) $reviewerUser->getId())
+            ->all();
+        $orderedUsers = array_map(fn (int $reviewerId) => $reviewerUsers[$reviewerId], $reviewerIds);
 
-        return new VirtualArrayIterator($reviewers, $totalCount, $dbResultRange->getPage(), $count);
+        return new VirtualArrayIterator($this->createReviewers($orderedUsers, $totals), $totalCount, $dbResultRange->getPage(), $count);
+    }
+
+    private function reviewersOfContext(int $contextId): Builder
+    {
+        return DB::table('users AS u')
+            ->whereExists(
+                fn (Builder $query) => $query->from('user_user_groups AS uug')
+                    ->join('user_groups AS ug', 'ug.user_group_id', '=', 'uug.user_group_id')
+                    ->whereColumn('uug.user_id', 'u.user_id')
+                    ->where('ug.role_id', Role::ROLE_ID_REVIEWER)
+                    ->where('ug.context_id', $contextId)
+            );
+    }
+
+    private function orderReviewers(Builder $query, int $contextId, RCRReviewersFilter $filter): Builder
+    {
+        $direction = $filter->getDirection();
+        $query->leftJoinSub($this->totalsOfContext($contextId), 'totals', 'totals.reviewer_id', '=', 'u.user_id');
+
+        switch ($filter->getOrderBy()) {
+            case RCRReviewersFilter::ORDER_BY_EMAIL:
+                $query->orderBy('u.email', $direction);
+                break;
+            case RCRReviewersFilter::ORDER_BY_AFFILIATION:
+                $affiliation = $this->localizedUserSetting($query, 'affiliation');
+                $query->orderByRaw("{$affiliation} = ''")->orderByRaw("{$affiliation} {$direction}");
+                break;
+            case RCRReviewersFilter::ORDER_BY_QUALITY_AVERAGE:
+                $query->orderByRaw('totals.quality_average IS NULL')->orderBy('totals.quality_average', $direction);
+                break;
+            case RCRReviewersFilter::ORDER_BY_COMPLETED_REVIEWS:
+                $query->orderByRaw("COALESCE(totals.completed_reviews, 0) {$direction}");
+                break;
+        }
+
+        $nameDirection = $filter->getOrderBy() === RCRReviewersFilter::ORDER_BY_NAME ? $direction : RCRReviewersFilter::DIRECTION_ASC;
+        foreach (['givenName', 'familyName'] as $nameSetting) {
+            $query->orderByRaw($this->localizedUserSetting($query, $nameSetting) . " {$nameDirection}");
+        }
+
+        return $query->orderBy('u.user_id');
+    }
+
+    private function localizedUserSetting(Builder $query, string $settingName): string
+    {
+        $locales = array_unique([Locale::getLocale(), Application::get()->getRequest()->getSite()->getPrimaryLocale()]);
+        $values = [];
+        foreach (array_values($locales) as $index => $locale) {
+            $alias = "us_{$settingName}_{$index}";
+            $query->leftJoin(
+                "user_settings AS {$alias}",
+                fn ($join) => $join->on("{$alias}.user_id", '=', 'u.user_id')
+                    ->where("{$alias}.setting_name", '=', $settingName)
+                    ->where("{$alias}.locale", '=', $locale)
+            );
+            $values[] = "NULLIF({$alias}.setting_value, '')";
+        }
+
+        return 'COALESCE(' . implode(', ', $values) . ", '')";
+    }
+
+    private function totalsOfContext(int $contextId): Builder
+    {
+        return $this->completedReviewsOfContext($contextId)
+            ->groupBy('ra.reviewer_id')
+            ->select([
+                'ra.reviewer_id',
+                DB::raw('COUNT(*) AS completed_reviews'),
+                DB::raw('AVG(ra.quality) AS quality_average'),
+            ]);
+    }
+
+    private function completedReviewsOfContext(int $contextId): Builder
+    {
+        return DB::table('review_assignments AS ra')
+            ->join('submissions AS s', 's.submission_id', '=', 'ra.submission_id')
+            ->whereRaw(self::COMPLETED_REVIEWS_OF_CONTEXT, [$contextId]);
+    }
+
+    private function createTotals(object $row): RCRReviewerTotals
+    {
+        return new RCRReviewerTotals(
+            (int) $row->completed_reviews,
+            $row->quality_average === null ? null : (float) $row->quality_average
+        );
     }
 
     private function getReviewerCollector(int $contextId): Collector
@@ -71,11 +179,8 @@ class ReviewersControlReportDAO extends DAO
         return Repo::user()->get((int) $reviewerId);
     }
 
-    private function createReviewers(int $contextId, array $reviewerUsers): array
+    private function createReviewers(array $reviewerUsers, array $totals): array
     {
-        $reviewerIds = array_map(fn ($reviewerUser) => (int) $reviewerUser->getId(), $reviewerUsers);
-        $totals = $this->getReviewerTotals($contextId, $reviewerIds);
-
         $reviewers = [];
         foreach ($reviewerUsers as $reviewerUser) {
             $reviewerTotals = $totals[$reviewerUser->getId()] ?? RCRReviewerTotals::withoutReviews();
@@ -112,10 +217,7 @@ class ReviewersControlReportDAO extends DAO
 
         $totals = [];
         foreach ($rows as $row) {
-            $totals[(int) $row->reviewer_id] = new RCRReviewerTotals(
-                (int) $row->completed_reviews,
-                $row->quality_average === null ? null : (float) $row->quality_average
-            );
+            $totals[(int) $row->reviewer_id] = $this->createTotals($row);
         }
 
         return $totals;

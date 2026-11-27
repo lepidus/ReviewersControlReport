@@ -18,10 +18,30 @@ class ReviewersGridHandlerTest extends ReviewersControlReportTestCase
         $request->method('getContext')->willReturn($context);
         $request->method('getRouter')->willReturn($this->createMock(PKPComponentRouter::class));
 
-        $gridHandler = new ReviewersGridHandler($this->createMock(ReviewersControlReportPlugin::class));
+        $plugin = $this->createStub(ReviewersControlReportPlugin::class);
+        $plugin->method('getTemplateResource')->willReturnArgument(0);
+
+        $gridHandler = new ReviewersGridHandler($plugin);
         $gridHandler->initialize($request);
 
         $this->assertEmpty($gridHandler->getTitle());
         $this->assertCount(6, $gridHandler->getColumns());
+        $this->assertEmpty($gridHandler->getActions(ReviewersGridHandler::GRID_ACTION_POSITION_ABOVE));
+    }
+
+    public function testGridReadsTheChosenOrderFromTheRequest()
+    {
+        $request = $this->createMock(PKPRequest::class);
+        $request->method('getUserVar')->willReturnMap([
+            ['orderBy', 'totalReviews'],
+            ['orderDirection', 'asc'],
+        ]);
+
+        $gridHandler = new ReviewersGridHandler($this->createStub(ReviewersControlReportPlugin::class));
+
+        $this->assertSame(
+            ['orderBy' => 'totalReviews', 'orderDirection' => 'asc'],
+            $gridHandler->getFilterSelectionData($request)
+        );
     }
 }

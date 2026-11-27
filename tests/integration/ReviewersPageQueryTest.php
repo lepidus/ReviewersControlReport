@@ -1,0 +1,139 @@
+<?php
+
+use APP\plugins\generic\reviewersControlReport\classes\RCRReviewersFilter;
+use APP\plugins\generic\reviewersControlReport\classes\ReviewersControlReportDAO;
+use Illuminate\Support\Facades\DB;
+use PKP\db\DBResultRange;
+use PKP\security\Role;
+
+require_once __DIR__ . '/../ReviewersControlReportTestCase.php';
+require_once __DIR__ . '/../RCRReportFixtures.php';
+
+class ReviewersPageQueryTest extends ReviewersControlReportTestCase
+{
+    use RCRReportFixtures;
+
+    private $locale = 'en';
+    private $dao;
+    private $contextId;
+    private $submissionId;
+    private $fernanda;
+    private $selton;
+    private $marieta;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        DB::beginTransaction();
+        $this->dao = new ReviewersControlReportDAO();
+        $this->contextId = $this->createContext('rcr-order');
+        $this->submissionId = $this->createSubmission($this->contextId, 'Central do Brasil');
+
+        $this->fernanda = $this->createReviewer('fernanda', 'Fernanda', 'Montenegro', 'zeta@example.test', 'Teatro Municipal');
+        $this->selton = $this->createReviewer('selton', 'Selton', 'Mello', 'alpha@example.test', '');
+        $this->marieta = $this->createReviewer('marieta', 'Marieta', 'Severo', 'mike@example.test', 'Academia Brasileira');
+
+        $this->createCompletedReview($this->submissionId, $this->fernanda, '2026-01-15 14:32:00', ['quality' => 3]);
+        $this->createCompletedReview($this->submissionId, $this->marieta, '2026-01-15 14:32:00', ['quality' => 5]);
+        $this->createCompletedReview($this->submissionId, $this->marieta, '2026-02-15 14:32:00', ['quality' => 4]);
+        $this->createCompletedReview($this->submissionId, $this->selton, '2026-02-15 14:32:00', ['quality' => null]);
+        $this->createCompletedReview($this->submissionId, $this->selton, '2026-03-15 14:32:00', ['quality' => null]);
+        $this->createCompletedReview($this->submissionId, $this->selton, '2026-04-15 14:32:00', ['quality' => null]);
+    }
+
+    protected function tearDown(): void
+    {
+        DB::rollBack();
+        parent::tearDown();
+    }
+
+    private function createReviewer(string $userName, string $givenName, string $familyName, string $email, string $affiliation): int
+    {
+        $reviewerId = $this->createUser([
+            'userName' => 'rcr.' . $userName,
+            'givenName' => $givenName,
+            'familyName' => $familyName,
+            'email' => $email,
+            'affiliation' => $affiliation,
+        ]);
+        $this->giveUserTheRole($reviewerId, Role::ROLE_ID_REVIEWER, $this->contextId);
+
+        return $reviewerId;
+    }
+
+    private function orderedIds(?string $orderBy, ?string $direction, int $count = 10, int $page = 1): array
+    {
+        $reviewers = $this->dao->getReviewersPage(
+            $this->contextId,
+            new DBResultRange($count, $page),
+            RCRReviewersFilter::fromValues($orderBy, $direction)
+        );
+
+        return array_map(fn ($reviewer) => $reviewer->getId(), array_values($reviewers->toArray()));
+    }
+
+    public function testReviewersAreOrderedAlphabeticallyByTheNameTheGridShowsByDefault()
+    {
+        $this->assertSame([$this->fernanda, $this->marieta, $this->selton], $this->orderedIds(null, null));
+    }
+
+    public function testReviewersAreOrderedByNameFromZToA()
+    {
+        $this->assertSame([$this->selton, $this->marieta, $this->fernanda], $this->orderedIds('fullName', 'desc'));
+    }
+
+    public function testReviewersWithTheSameGivenNameAreOrderedByFamilyName()
+    {
+        $fernandaTorres = $this->createReviewer('fernanda.torres', 'Fernanda', 'Torres', 'torres@example.test', '');
+        $fernandaAbreu = $this->createReviewer('fernanda.abreu', 'Fernanda', 'Abreu', 'abreu@example.test', '');
+
+        $this->assertSame(
+            [$fernandaAbreu, $this->fernanda, $fernandaTorres, $this->marieta, $this->selton],
+            $this->orderedIds(null, null)
+        );
+    }
+
+    public function testReviewersAreOrderedByEmail()
+    {
+        $this->assertSame([$this->selton, $this->marieta, $this->fernanda], $this->orderedIds('email', 'asc'));
+    }
+
+    public function testReviewersWithoutAffiliationComeLastWhenOrderedByAffiliation()
+    {
+        $this->assertSame([$this->marieta, $this->fernanda, $this->selton], $this->orderedIds('affiliation', 'asc'));
+        $this->assertSame([$this->fernanda, $this->marieta, $this->selton], $this->orderedIds('affiliation', 'desc'));
+    }
+
+    public function testReviewersAreOrderedByCompletedReviews()
+    {
+        $this->assertSame([$this->selton, $this->marieta, $this->fernanda], $this->orderedIds('totalReviews', 'desc'));
+        $this->assertSame([$this->fernanda, $this->marieta, $this->selton], $this->orderedIds('totalReviews', 'asc'));
+    }
+
+    public function testReviewersWithoutRatedReviewsComeLastWhenOrderedByQualityAverage()
+    {
+        $this->assertSame([$this->marieta, $this->fernanda, $this->selton], $this->orderedIds('score', 'desc'));
+        $this->assertSame([$this->fernanda, $this->marieta, $this->selton], $this->orderedIds('score', 'asc'));
+    }
+
+    public function testPagesFollowTheChosenOrder()
+    {
+        $this->assertSame([$this->selton, $this->marieta], $this->orderedIds('totalReviews', 'desc', 2, 1));
+        $this->assertSame([$this->fernanda], $this->orderedIds('totalReviews', 'desc', 2, 2));
+    }
+
+    public function testPageCarriesTheTotalsOfEachReviewer()
+    {
+        $reviewers = $this->dao->getReviewersPage($this->contextId, new DBResultRange(10, 1), RCRReviewersFilter::fromValues(null, null));
+        $reviewersById = [];
+        foreach ($reviewers->toArray() as $reviewer) {
+            $reviewersById[$reviewer->getId()] = $reviewer;
+        }
+
+        $this->assertSame(3, $reviewers->getCount());
+        $this->assertSame(2, $reviewersById[$this->marieta]->getTotalReviewedSubmissions());
+        $this->assertSame('4.50', $reviewersById[$this->marieta]->getQualityAverage());
+        $this->assertSame(3, $reviewersById[$this->selton]->getTotalReviewedSubmissions());
+        $this->assertSame('---', $reviewersById[$this->selton]->getQualityAverage());
+    }
+}
