@@ -24,24 +24,27 @@ class RCRReviewersFilter
     private string $orderBy;
     private string $direction;
     private string $search;
+    private bool $withCompletedReviewsOnly;
 
-    private function __construct(string $orderBy, string $direction, string $search)
+    private function __construct(string $orderBy, string $direction, string $search, bool $withCompletedReviewsOnly)
     {
         $this->orderBy = $orderBy;
         $this->direction = $direction;
         $this->search = $search;
+        $this->withCompletedReviewsOnly = $withCompletedReviewsOnly;
     }
 
-    public static function fromValues(?string $orderBy, ?string $direction, ?string $search = null): self
+    public static function fromValues(?string $orderBy, ?string $direction, ?string $search = null, bool $withCompletedReviewsOnly = false): self
     {
         $search = trim((string) $search);
         if (!isset(self::SORTABLE_COLUMNS[$orderBy])) {
-            return new self(self::ORDER_BY_NAME, self::SORTABLE_COLUMNS[self::ORDER_BY_NAME], $search);
+            return new self(self::ORDER_BY_NAME, self::SORTABLE_COLUMNS[self::ORDER_BY_NAME], $search, $withCompletedReviewsOnly);
         }
 
         $isKnownDirection = in_array($direction, [self::DIRECTION_ASC, self::DIRECTION_DESC], true);
+        $direction = $isKnownDirection ? $direction : self::SORTABLE_COLUMNS[$orderBy];
 
-        return new self($orderBy, $isKnownDirection ? $direction : self::SORTABLE_COLUMNS[$orderBy], $search);
+        return new self($orderBy, $direction, $search, $withCompletedReviewsOnly);
     }
 
     public static function getSortableColumns(): array
@@ -69,8 +72,18 @@ class RCRReviewersFilter
         return preg_split('/\s+/u', $this->search, -1, PREG_SPLIT_NO_EMPTY);
     }
 
+    public function isWithCompletedReviewsOnly(): bool
+    {
+        return $this->withCompletedReviewsOnly;
+    }
+
     public function toArray(): array
     {
-        return ['orderBy' => $this->orderBy, 'orderDirection' => $this->direction, 'search' => $this->search];
+        return [
+            'orderBy' => $this->orderBy,
+            'orderDirection' => $this->direction,
+            'search' => $this->search,
+            'withCompletedReviewsOnly' => $this->withCompletedReviewsOnly,
+        ];
     }
 }

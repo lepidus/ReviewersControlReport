@@ -4,7 +4,7 @@
  * Copyright (c) 2014 - 2023 Lepidus Tecnologia
  * Distributed under the GNU GPL v3. For full terms see the file LICENSE.
  *
- * Filter of the reviewers grid: the search and the order of the reviewers.
+ * Filter of the reviewers grid: the search, the order and which reviewers to list.
  *}
 <script>
 	$(function() {ldelim}
@@ -13,6 +13,10 @@
 		var currentOrder = {$filterSelectionData|json_encode};
 
 		$form.pkpHandler('$.pkp.controllers.form.ClientFormHandler', {ldelim} trackFormChanges: false {rdelim});
+
+		$form.find('input[name="withCompletedReviewsOnly"]').on('change', function() {ldelim}
+			$form.submit();
+		{rdelim});
 
 		$form.find('.reviewersControlReport__clearSearch').on('click', function() {ldelim}
 			$form.find('input[name="search"]').val('');
@@ -55,4 +59,8 @@
 			<button type="button" class="pkp_button reviewersControlReport__clearSearch">{translate key="plugins.reports.reviewersControlReport.clearSearch"}</button>
 		{/if}
 	</div>
+	<label class="reviewersControlReport__withCompletedReviewsOnly">
+		<input type="checkbox" name="withCompletedReviewsOnly" value="1"{if $filterSelectionData.withCompletedReviewsOnly} checked{/if}>
+		{translate key="plugins.reports.reviewersControlReport.withCompletedReviewsOnly"}
+	</label>
 </form>

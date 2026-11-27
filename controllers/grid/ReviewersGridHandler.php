@@ -102,7 +102,8 @@ class ReviewersGridHandler extends GridHandler
         return RCRReviewersFilter::fromValues(
             $this->stringOrNull($request->getUserVar('orderBy')),
             $this->stringOrNull($request->getUserVar('orderDirection')),
-            $this->stringOrNull($request->getUserVar('search'))
+            $this->stringOrNull($request->getUserVar('search')),
+            (bool) $request->getUserVar('withCompletedReviewsOnly')
         )->toArray();
     }
 
@@ -133,7 +134,8 @@ class ReviewersGridHandler extends GridHandler
         return RCRReviewersFilter::fromValues(
             $filterSelectionData['orderBy'] ?? null,
             $filterSelectionData['orderDirection'] ?? null,
-            $filterSelectionData['search'] ?? null
+            $filterSelectionData['search'] ?? null,
+            (bool) ($filterSelectionData['withCompletedReviewsOnly'] ?? false)
         );
     }
 
