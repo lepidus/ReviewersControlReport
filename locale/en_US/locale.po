@@ -109,5 +109,8 @@ msgstr "Reviewers"
 msgid "plugins.reports.reviewersControlReport.reviewersList.description"
 msgstr "The reviewers of this journal and the reviews they have completed."
 
+msgid "plugins.reports.reviewersControlReport.reviewsNotLoaded"
+msgstr "The reviews could not be loaded. Collapse and expand the row to try again."
+
 msgid "plugins.reports.reviewersControlReport.field.reviewerName"
 msgstr "Reviewer"

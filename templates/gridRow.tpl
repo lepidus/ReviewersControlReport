@@ -13,31 +13,60 @@
 {assign var="row_id" value=$rowId|escape|replace:" ":"_"}
 
 {if $row->hasReviews()}
+{capture assign=loadingMessage}{translate key="common.loading"}{/capture}
+{capture assign=failureMessage}{translate key="plugins.reports.reviewersControlReport.reviewsNotLoaded"}{/capture}
 <script>
 	$(function() {ldelim}
 		var $row = $('#{$row_id}');
-		var $reviews = null;
-		var loading = false;
+		var $reviews = $();
+		var isOpen = false;
+		var isLoading = false;
+		var isLoaded = false;
+
+		function statusRow($content) {ldelim}
+			return $('<tr class="reviewersControlReport__reviewsStatus"></tr>').append(
+				$('<td></td>').attr('colspan', {$grid->getColumnsCount('indent')|intval}).append($content)
+			);
+		{rdelim}
+
+		function loadingRow() {ldelim}
+			return statusRow($('<div class="pkp_loading" role="status"></div>').append(
+				'<span class="pkp_spinner"></span>',
+				$('<span class="message"></span>').text('{$loadingMessage|escape:"javascript"}')
+			));
+		{rdelim}
+
+		function failureRow() {ldelim}
+			return statusRow($('<span role="alert"></span>').text('{$failureMessage|escape:"javascript"}'));
+		{rdelim}
+
+		function showInTheRow($newReviews) {ldelim}
+			var $controlRow = $('#{$row_id}-control-row');
+			$reviews.remove();
+			$reviews = $newReviews;
+			($controlRow.length ? $controlRow : $row).after($reviews);
+			$reviews.toggle(isOpen);
+		{rdelim}
+
 		$row.find('a.show_extras').on('click', function() {ldelim}
-			if ($reviews) {ldelim}
-				$reviews.toggle();
+			isOpen = !isOpen;
+			if (isLoaded || isLoading || !isOpen) {ldelim}
+				$reviews.toggle(isOpen);
 				return;
 			{rdelim}
-			if (loading) {ldelim}
-				return;
-			{rdelim}
-			loading = true;
-			$.get('{$row->getReviewsUrl()|escape:"javascript"}', function(jsonData) {ldelim}
-				if (!jsonData.status) {ldelim}
-					return;
-				{rdelim}
-				var $controlRow = $('#{$row_id}-control-row');
-				$reviews = $(jsonData.content).filter('tr');
-				($controlRow.length ? $controlRow : $row).after($reviews);
-				$reviews.toggle();
-			{rdelim}, 'json').always(function() {ldelim}
-				loading = false;
-			{rdelim});
+			isLoading = true;
+			showInTheRow(loadingRow());
+			$.get('{$row->getReviewsUrl()|escape:"javascript"}', null, null, 'json')
+				.done(function(jsonData) {ldelim}
+					isLoaded = Boolean(jsonData.status);
+					showInTheRow(isLoaded ? $(jsonData.content).filter('tr') : failureRow());
+				{rdelim})
+				.fail(function() {ldelim}
+					showInTheRow(failureRow());
+				{rdelim})
+				.always(function() {ldelim}
+					isLoading = false;
+				{rdelim});
 		{rdelim});
 	{rdelim});
 </script>

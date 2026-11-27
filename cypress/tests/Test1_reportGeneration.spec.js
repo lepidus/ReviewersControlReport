@@ -117,6 +117,41 @@ describe('Reviewers Control Report - Report generation', function() {
 		cy.get('@reviews.all').should('have.length', 1);
 	});
 
+	it('Shows that the reviews of a reviewer are loading', function() {
+		cy.server();
+		cy.route({
+			method: 'GET',
+			url: '**/reviewers-grid/fetch-reviews*',
+			delay: 1000,
+			response: {status: true, content: '<tr class="reviewersControlReport__review"><td>Central do Brasil</td></tr>'}
+		}).as('reviews');
+		cy.contains('#reviewersReportGridContainer tr.gridRow', 'Paul Hudson').as('reviewerRow');
+
+		cy.get('@reviewerRow').within(() => cy.get('a.show_extras').click());
+		cy.contains('.reviewersControlReport__reviewsStatus', 'Loading').should('be.visible');
+		cy.wait('@reviews');
+		cy.contains('.reviewersControlReport__review', 'Central do Brasil').should('be.visible');
+		cy.get('.reviewersControlReport__reviewsStatus').should('not.exist');
+	});
+
+	it('Offers to load the reviews of a reviewer again when they fail to load', function() {
+		cy.server();
+		cy.route({method: 'GET', url: '**/reviewers-grid/fetch-reviews*', status: 500, response: ''}).as('failedReviews');
+		cy.contains('#reviewersReportGridContainer tr.gridRow', 'Paul Hudson').as('reviewerRow');
+
+		cy.get('@reviewerRow').within(() => cy.get('a.show_extras').click());
+		cy.wait('@failedReviews');
+		cy.contains('.reviewersControlReport__reviewsStatus', 'The reviews could not be loaded').should('be.visible');
+
+		cy.route('GET', '**/reviewers-grid/fetch-reviews*').as('reviews');
+		cy.get('@reviewerRow').within(() => cy.get('a.hide_extras').click());
+		cy.get('.reviewersControlReport__reviewsStatus').should('not.be.visible');
+		cy.get('@reviewerRow').within(() => cy.get('a.show_extras').click());
+		cy.wait('@reviews');
+		cy.contains('.reviewersControlReport__review', 'Developing efficacy beliefs').should('be.visible');
+		cy.get('.reviewersControlReport__reviewsStatus').should('not.exist');
+	});
+
 	it('Refuses a period that ends before it starts', function() {
 		cy.get('#startDateInterval').type('2026-12-31');
 		cy.get('#endDateInterval').type('2026-01-01');
