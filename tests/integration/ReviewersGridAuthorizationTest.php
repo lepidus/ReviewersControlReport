@@ -35,6 +35,7 @@ class ReviewersGridAuthorizationTest extends ReviewersControlReportTestCase
 
     protected function tearDown(): void
     {
+        unset($_SERVER['PATH_INFO']);
         DB::rollBack();
         parent::tearDown();
     }
