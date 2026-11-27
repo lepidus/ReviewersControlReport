@@ -25,4 +25,17 @@ class RCRSubmissionAccess
     {
         return $this->opensEverySubmission || isset($this->openableSubmissionIds[$submissionId]);
     }
+
+    public function withLinksItCanOpen(array $reviews): array
+    {
+        $linkedReviews = [];
+        foreach ($reviews as $review) {
+            if (!$this->canOpen($review['submissionId'])) {
+                $review['url'] = '';
+            }
+            $linkedReviews[] = $review;
+        }
+
+        return $linkedReviews;
+    }
 }

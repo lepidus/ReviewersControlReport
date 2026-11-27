@@ -20,7 +20,8 @@ class ReviewersGridAuthorizationTest extends DatabaseTestCase
     {
         return ['journals', 'journal_settings', 'users', 'user_settings',
             'user_groups', 'user_group_settings', 'user_user_groups',
-            'submissions', 'submission_settings', 'publications', 'publication_settings', 'stage_assignments'];
+            'submissions', 'submission_settings', 'publications', 'publication_settings', 'stage_assignments',
+            'review_assignments', 'review_rounds'];
     }
 
     protected function getMockedRegistryKeys()
@@ -44,6 +45,31 @@ class ReviewersGridAuthorizationTest extends DatabaseTestCase
     public function testManagersReachTheGrid()
     {
         $this->assertTrue($this->authorizeAs(ROLE_ID_MANAGER, 'fetchGrid'));
+    }
+
+    public function testSectionEditorsFetchTheReviewsOfAReviewer()
+    {
+        $this->assertTrue($this->authorizeAs(ROLE_ID_SUB_EDITOR, 'fetchReviews'));
+    }
+
+    public function testReviewersDoNotFetchTheReviewsOfAReviewer()
+    {
+        $this->assertFalse($this->authorizeAs(ROLE_ID_REVIEWER, 'fetchReviews'));
+    }
+
+    public function testFetchedReviewsLinkOnlyTheSubmissionsTheSectionEditorIsAssignedTo()
+    {
+        $reviewerId = $this->createUser(['userName' => 'fernanda.montenegro']);
+        $assignedSubmissionId = $this->createSubmission($this->contextId, 'Central do Brasil');
+        $unassignedSubmissionId = $this->createSubmission($this->contextId, 'Abril Despedaçado');
+        $this->createCompletedReview($assignedSubmissionId, $reviewerId, '2026-01-15 14:32:00');
+        $this->createCompletedReview($unassignedSubmissionId, $reviewerId, '2026-02-15 14:32:00');
+
+        $handler = $this->handlerAuthorizedAs(ROLE_ID_SUB_EDITOR, [$assignedSubmissionId], new ReviewersGridHandlerWithPluginTemplates());
+        $html = $handler->fetchReviews(['reviewerId' => $reviewerId], Application::get()->getRequest())->getContent();
+
+        $this->assertMatchesRegularExpression('/<a href="[^"]+">Central do Brasil<\/a>/', $html);
+        $this->assertStringContainsString('>Abril Despedaçado</td>', $html);
     }
 
     public function testSectionEditorsReachTheGrid()
@@ -118,17 +144,22 @@ class ReviewersGridAuthorizationTest extends DatabaseTestCase
 
     private function submissionAccessAs(int $roleId, array $assignedSubmissionIds = []): RCRSubmissionAccess
     {
+        return $this->handlerAuthorizedAs($roleId, $assignedSubmissionIds)->getSubmissionAccessOfCurrentUser();
+    }
+
+    private function handlerAuthorizedAs(int $roleId, array $assignedSubmissionIds = [], ?ReviewersGridHandler $handler = null): ReviewersGridHandler
+    {
         $userId = $this->createUser(['userName' => 'walter.salles.' . $roleId]);
         $userGroupId = $this->giveUserTheRole($userId, $roleId, $this->contextId);
         $stageAssignmentDao = DAORegistry::getDAO('StageAssignmentDAO');
         foreach ($assignedSubmissionIds as $submissionId) {
             $stageAssignmentDao->build($submissionId, $userGroupId, $userId);
         }
-        $handler = new ReviewersGridHandler();
+        $handler = $handler ?? new ReviewersGridHandler();
         $this->authorizeHandler($handler, $userId, $roleId, 'fetchGrid');
         $handler->initialize(Application::get()->getRequest());
 
-        return $handler->getSubmissionAccessOfCurrentUser();
+        return $handler;
     }
 
     private function mayEditUsersAs(int $roleId): bool
@@ -185,6 +216,7 @@ class ReviewersGridAuthorizationTest extends DatabaseTestCase
         $dispatcher->setApplication($application);
         $router->setDispatcher($dispatcher);
         $request->setRouter($router);
+        $request->setDispatcher($application->getDispatcher());
 
         return $request;
     }
@@ -195,5 +227,13 @@ class ReviewersGridAuthorizationTest extends DatabaseTestCase
         $this->giveUserTheRole($userId, $roleId, $this->contextId);
 
         return $userId;
+    }
+}
+
+class ReviewersGridHandlerWithPluginTemplates extends ReviewersGridHandler
+{
+    protected function getReviewsTemplate(): string
+    {
+        return 'file:' . dirname(__DIR__, 2) . '/templates/gridReviews.tpl';
     }
 }

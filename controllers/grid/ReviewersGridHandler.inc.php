@@ -4,6 +4,7 @@ import('lib.pkp.classes.controllers.grid.GridHandler');
 import('plugins.generic.reviewersControlReport.controllers.grid.ReviewersGridCellProvider');
 import('plugins.generic.reviewersControlReport.classes.ReviewersControlReportDAO');
 import('plugins.generic.reviewersControlReport.classes.RCRSubmissionAccess');
+import('lib.pkp.classes.core.JSONMessage');
 
 class ReviewersGridHandler extends GridHandler
 {
@@ -20,6 +21,7 @@ class ReviewersGridHandler extends GridHandler
                 'fetchGrid',
                 'fetchCategory',
                 'fetchRow',
+                'fetchReviews',
             )
         );
     }
@@ -83,7 +85,34 @@ class ReviewersGridHandler extends GridHandler
     protected function getRowInstance()
     {
         import('plugins.generic.reviewersControlReport.controllers.grid.ReviewersGridRow');
-        return new ReviewersGridRow($this->canCurrentUserEditUsers(), $this->getSubmissionAccessOfCurrentUser());
+        return new ReviewersGridRow($this->canCurrentUserEditUsers());
+    }
+
+    public function fetchReviews($args, $request): JSONMessage
+    {
+        $reviewersControlReportDAO = new ReviewersControlReportDAO();
+        $completedReviews = $reviewersControlReportDAO->getCompletedReviews(
+            (int) $this->getContextId(),
+            null,
+            (int) ($args['reviewerId'] ?? 0)
+        );
+        $reviews = $this->getSubmissionAccessOfCurrentUser()->withLinksItCanOpen(
+            $reviewersControlReportDAO->getReviewsOfTheGrid($completedReviews)
+        );
+
+        $templateManager = TemplateManager::getManager($request);
+        $templateManager->assign([
+            'reviews' => $reviews,
+            'columnsCount' => $this->getColumnsCount('indent'),
+        ]);
+        return new JSONMessage(true, $templateManager->fetch($this->getReviewsTemplate()));
+    }
+
+    protected function getReviewsTemplate(): string
+    {
+        $plugin = PluginRegistry::getPlugin('generic', 'ReviewersControlReportPlugin');
+
+        return $plugin->getTemplateResource('gridReviews.tpl');
     }
 
     public function getSubmissionAccessOfCurrentUser(): RCRSubmissionAccess

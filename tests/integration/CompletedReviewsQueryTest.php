@@ -1,6 +1,7 @@
 <?php
 
 import('lib.pkp.tests.DatabaseTestCase');
+import('lib.pkp.classes.db.DBResultRange');
 import('plugins.generic.reviewersControlReport.classes.RCRClosedDateInterval');
 import('plugins.generic.reviewersControlReport.classes.ReviewersControlReportDAO');
 
@@ -34,7 +35,8 @@ class CompletedReviewsQueryTest extends DatabaseTestCase
     protected function getAffectedTables()
     {
         return ['submissions', 'submission_settings', 'publications', 'publication_settings',
-            'review_assignments', 'review_rounds', 'users', 'user_settings'];
+            'review_assignments', 'review_rounds', 'users', 'user_settings',
+            'user_groups', 'user_group_settings', 'user_user_groups'];
     }
 
     private function createReviewAssignment($submissionId, $dateCompleted, $overrides = []): void
@@ -151,6 +153,55 @@ class CompletedReviewsQueryTest extends DatabaseTestCase
             'setting_name' => 'title',
             'setting_value' => '',
         ]);
+    }
+
+    public function testTotalsCountTheCompletedReviewsAndAverageTheirRatedQuality()
+    {
+        $this->createReviewAssignment($this->submissionOfContext, '2026-01-15 14:32:00', ['quality' => 4]);
+        $this->createReviewAssignment($this->submissionOfContext, '2026-02-15 14:32:00', ['quality' => 5]);
+        $this->createReviewAssignment($this->submissionOfContext, '2026-03-15 14:32:00', ['quality' => null]);
+        $this->createReviewAssignment($this->submissionOfContext, null);
+        $this->createReviewAssignment($this->submissionOfOtherContext, '2026-03-15 14:32:00', ['quality' => 1]);
+
+        $totals = $this->dao->getReviewerTotals($this->contextId, [$this->reviewerId])[$this->reviewerId];
+
+        $this->assertSame(3, $totals->getCompletedReviews());
+        $this->assertSame('4.50', $totals->getQualityAverage());
+    }
+
+    public function testTotalsLeaveOutReviewersWithoutCompletedReviews()
+    {
+        $reviewerWithoutReviews = $this->createUser(['userName' => 'fernanda.montenegro']);
+        $this->createReviewAssignment($this->submissionOfContext, '2026-01-15 14:32:00');
+
+        $totals = $this->dao->getReviewerTotals($this->contextId, [$this->reviewerId, $reviewerWithoutReviews]);
+
+        $this->assertSame([$this->reviewerId], array_keys($totals));
+    }
+
+    public function testReviewersPageReadsTheReviewsOfAllItsReviewersInASingleQuery()
+    {
+        $this->giveUserTheRole($this->reviewerId, ROLE_ID_REVIEWER, $this->contextId);
+        $this->createReviewAssignment($this->submissionOfContext, '2026-01-15 14:32:00');
+        foreach (['fernanda.montenegro', 'selton.mello', 'marieta.severo'] as $userName) {
+            $reviewerId = $this->createUser(['userName' => $userName]);
+            $this->giveUserTheRole($reviewerId, ROLE_ID_REVIEWER, $this->contextId);
+            $this->createReviewAssignment($this->submissionOfContext, '2026-02-15 14:32:00', ['reviewerId' => $reviewerId]);
+            $this->createReviewAssignment($this->submissionOfContext, '2026-03-15 14:32:00', ['reviewerId' => $reviewerId]);
+        }
+
+        Capsule::flushQueryLog();
+        Capsule::enableQueryLog();
+        $page = $this->dao->getReviewers($this->contextId, null, null, null, new DBResultRange(10, 1));
+        $queries = Capsule::getQueryLog();
+        Capsule::disableQueryLog();
+
+        $reviewQueries = array_filter($queries, function ($query) {
+            return strpos($query['query'], 'review_assignments') !== false;
+        });
+        $this->assertCount(1, $reviewQueries);
+        $this->assertCount(4, $page->toArray());
+        $this->assertSame(4, $page->getCount());
     }
 
     private function countQueriesOfCompletedReviews(): int

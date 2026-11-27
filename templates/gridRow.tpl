@@ -6,21 +6,42 @@
 {/if}
 
 {assign var="row_class" value="gridRow"}
-{if $row->getReviews() || $row->getActions($smarty.const.GRID_ACTION_POSITION_DEFAULT)}
+{if $row->hasReviews() || $row->getActions($smarty.const.GRID_ACTION_POSITION_DEFAULT)}
 	{assign var="row_class" value=$row_class|cat:' has_extras'}
 {/if}
 
 {assign var="row_id" value=$rowId|escape|replace:" ":"_"}
 
+{if $row->hasReviews()}
 <script>
-    $(function() {ldelim}
-        $('#{$row_id}').find('a.show_extras').on('click',
-			function() {ldelim}
-                var $reviewsRow = $('#{$row_id}').siblings('.row_review-{$row_id}');
-                $reviewsRow.toggle();
-            {rdelim})
+	$(function() {ldelim}
+		var $row = $('#{$row_id}');
+		var $reviews = null;
+		var loading = false;
+		$row.find('a.show_extras').on('click', function() {ldelim}
+			if ($reviews) {ldelim}
+				$reviews.toggle();
+				return;
+			{rdelim}
+			if (loading) {ldelim}
+				return;
+			{rdelim}
+			loading = true;
+			$.get('{$row->getReviewsUrl()|escape:"javascript"}', function(jsonData) {ldelim}
+				if (!jsonData.status) {ldelim}
+					return;
+				{rdelim}
+				var $controlRow = $('#{$row_id}-control-row');
+				$reviews = $(jsonData.content).filter('tr');
+				($controlRow.length ? $controlRow : $row).after($reviews);
+				$reviews.toggle();
+			{rdelim}, 'json').always(function() {ldelim}
+				loading = false;
+			{rdelim});
+		{rdelim});
 	{rdelim});
 </script>
+{/if}
 
 <tr {if $rowId}id="{$row_id}" {/if} class="{$row_class}">
 	{foreach name=columnLoop from=$columns key=columnId item=column}
@@ -40,8 +61,8 @@
 		{/if}
 
 		<td{if $col_class} class="{$col_class}" {/if}>
-			{if ($row->getReviews() || $row->hasActions()) && $column->hasFlag('firstColumn')}
-				{if $row->getReviews() || $row->getActions($smarty.const.GRID_ACTION_POSITION_DEFAULT)}
+			{if ($row->hasReviews() || $row->hasActions()) && $column->hasFlag('firstColumn')}
+				{if $row->hasReviews() || $row->getActions($smarty.const.GRID_ACTION_POSITION_DEFAULT)}
 					<a href="#" class="show_extras">
 						<span class="pkp_screen_reader">{translate key="grid.settings"}</span>
 					</a>
@@ -72,7 +93,4 @@
 			{/if}
 		</td>
 	</tr>
-{/if}
-{if $row->getReviews()}
-	{include file=$row->getReviewsTemplate() rowId=$row_id reviews=$row->getReviews() columnsCount=$grid->getColumnsCount('indent')}
 {/if}

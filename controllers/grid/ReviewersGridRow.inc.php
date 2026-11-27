@@ -2,24 +2,24 @@
 
 import('lib.pkp.classes.controllers.grid.GridCategoryRow');
 import('lib.pkp.classes.linkAction.request.AjaxModal');
-import('plugins.generic.reviewersControlReport.classes.RCRSubmissionAccess');
 
 class ReviewersGridRow extends GridRow
 {
     private $canEditUsers;
-    private $submissionAccess;
+    private $reviewsUrl = '';
 
-    public function __construct(bool $canEditUsers = false, ?RCRSubmissionAccess $submissionAccess = null)
+    public function __construct(bool $canEditUsers = false)
     {
         parent::__construct();
         $this->canEditUsers = $canEditUsers;
-        $this->submissionAccess = $submissionAccess ?? RCRSubmissionAccess::toSubmissions([]);
     }
 
     public function initialize($request, $template = null)
     {
         $plugin = PluginRegistry::getPlugin('generic', 'ReviewersControlReportPlugin');
         parent::initialize($request, $plugin->getTemplateResource('gridRow.tpl'));
+
+        $this->reviewsUrl = $this->buildReviewsUrl($request);
 
         if (!$this->canEditUsers) {
             return;
@@ -49,22 +49,26 @@ class ReviewersGridRow extends GridRow
         ));
     }
 
-    public function getReviewsTemplate(): string
+    protected function buildReviewsUrl($request): string
     {
-        $plugin = PluginRegistry::getPlugin('generic', 'ReviewersControlReportPlugin');
-        return $plugin->getTemplateResource('gridReviews.tpl');
+        return $request->getDispatcher()->url(
+            $request,
+            ROUTE_COMPONENT,
+            null,
+            'plugins.generic.reviewersControlReport.controllers.grid.ReviewersGridHandler',
+            'fetchReviews',
+            null,
+            ['reviewerId' => $this->getId()]
+        );
     }
 
-    public function getReviews()
+    public function hasReviews(): bool
     {
-        $reviews = [];
-        foreach ($this->getData()->getCompletedReviews() as $review) {
-            if (!$this->submissionAccess->canOpen($review['submissionId'])) {
-                $review['url'] = '';
-            }
-            $reviews[] = $review;
-        }
+        return $this->getData()->getTotalReviewedSubmissions() > 0;
+    }
 
-        return $reviews;
+    public function getReviewsUrl(): string
+    {
+        return $this->reviewsUrl;
     }
 }

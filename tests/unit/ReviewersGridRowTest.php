@@ -2,58 +2,52 @@
 
 import('lib.pkp.tests.PKPTestCase');
 import('lib.pkp.classes.controllers.grid.GridRow');
+import('lib.pkp.classes.core.PKPRequest');
+import('lib.pkp.classes.core.Dispatcher');
 import('plugins.generic.reviewersControlReport.classes.RCRReviewerDTO');
-import('plugins.generic.reviewersControlReport.classes.RCRSubmissionAccess');
 import('plugins.generic.reviewersControlReport.controllers.grid.ReviewersGridRow');
 
 class ReviewersGridRowTest extends PKPTestCase
 {
-    public function testReviewsOfSubmissionsTheUserCannotOpenLoseTheirLink()
+    public function testReviewsAreFetchedFromTheGridForTheReviewerOfTheRow()
     {
-        $row = new ReviewersGridRow(false, RCRSubmissionAccess::toSubmissions([11]));
-        $reviewer = $this->reviewerWithReviewsOf([11, 12]);
-        $row->setData($reviewer);
+        $reviewerId = 7;
+        $request = $this->createMock(PKPRequest::class);
+        $dispatcher = $this->createMock(Dispatcher::class);
+        $request->method('getDispatcher')->willReturn($dispatcher);
+        $dispatcher->expects($this->once())
+            ->method('url')
+            ->with(
+                $request,
+                ROUTE_COMPONENT,
+                null,
+                'plugins.generic.reviewersControlReport.controllers.grid.ReviewersGridHandler',
+                'fetchReviews',
+                null,
+                ['reviewerId' => $reviewerId]
+            )
+            ->willReturn('https://example.test/fetch-reviews?reviewerId=7');
 
-        $reviews = $row->getReviews();
+        $row = new ReviewersGridRow();
+        $row->setId($reviewerId);
+        $method = new ReflectionMethod($row, 'buildReviewsUrl');
+        $method->setAccessible(true);
 
-        $this->assertSame('https://example.test/11', $reviews[0]['url']);
-        $this->assertSame('', $reviews[1]['url']);
-        $this->assertSame('Submission 12', $reviews[1]['title']);
+        $this->assertSame('https://example.test/fetch-reviews?reviewerId=7', $method->invoke($row, $request));
     }
 
-    public function testReviewsKeepTheirLinkForWhoOpensEverySubmission()
+    public function testRowOffersReviewsOnlyWhenTheReviewerCompletedSome()
     {
-        $row = new ReviewersGridRow(true, RCRSubmissionAccess::toEverySubmission());
-        $reviewer = $this->reviewerWithReviewsOf([11, 12]);
-        $row->setData($reviewer);
-
-        $this->assertSame(
-            ['https://example.test/11', 'https://example.test/12'],
-            array_column($row->getReviews(), 'url')
-        );
+        $this->assertTrue($this->rowOfReviewerWithCompletedReviews(2)->hasReviews());
+        $this->assertFalse($this->rowOfReviewerWithCompletedReviews(0)->hasReviews());
     }
 
-    public function testReviewsHaveNoLinkWhenTheRowKnowsNoAccess()
+    private function rowOfReviewerWithCompletedReviews(int $completedReviews): ReviewersGridRow
     {
         $row = new ReviewersGridRow();
-        $reviewer = $this->reviewerWithReviewsOf([11]);
+        $reviewer = new RCRReviewerDTO(7, 'walter@example.test', 'Walter Salles', '', '', '', $completedReviews);
         $row->setData($reviewer);
 
-        $this->assertSame('', $row->getReviews()[0]['url']);
-    }
-
-    private function reviewerWithReviewsOf(array $submissionIds): RCRReviewerDTO
-    {
-        $reviews = [];
-        foreach ($submissionIds as $submissionId) {
-            $reviews[] = [
-                'submissionId' => $submissionId,
-                'title' => 'Submission ' . $submissionId,
-                'url' => 'https://example.test/' . $submissionId,
-                'dateCompleted' => '2026-01-15',
-            ];
-        }
-
-        return new RCRReviewerDTO(7, 'walter@example.test', 'Walter Salles', '', '', '', count($reviews), $reviews);
+        return $row;
     }
 }

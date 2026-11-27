@@ -100,7 +100,7 @@ trait RCRReportFixtures
         $reviewAssignment->setDateAssigned('2026-01-02 10:00:00');
         $reviewAssignment->setDateDue('2026-01-20 00:00:00');
         $reviewAssignment->setDateCompleted($dateCompleted);
-        $reviewAssignment->setQuality($overrides['quality'] ?? 4);
+        $reviewAssignment->setQuality(array_key_exists('quality', $overrides) ? $overrides['quality'] : 4);
         $reviewAssignment->setRecommendation($overrides['recommendation'] ?? SUBMISSION_REVIEWER_RECOMMENDATION_ACCEPT);
         $reviewAssignment->setDeclined($overrides['declined'] ?? 0);
         $reviewAssignment->setCancelled($overrides['cancelled'] ?? 0);
