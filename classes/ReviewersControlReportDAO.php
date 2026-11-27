@@ -246,8 +246,11 @@ class ReviewersControlReportDAO
         $titlesByLocale = [];
         $submissionLocales = [];
         foreach ($rows as $row) {
-            $titlesByLocale[$row->submission_id][$row->locale] = $row->setting_value;
             $submissionLocales[$row->submission_id] = $row->submission_locale;
+            if ($row->setting_value === null || $row->setting_value === '') {
+                continue;
+            }
+            $titlesByLocale[$row->submission_id][$row->locale] = $row->setting_value;
         }
 
         $currentLocale = Locale::getLocale();

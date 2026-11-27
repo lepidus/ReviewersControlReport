@@ -74,18 +74,19 @@ trait RCRReportFixtures
         return $userGroup->id;
     }
 
-    protected function createSubmission(int $contextId, string $title): int
+    protected function createSubmission(int $contextId, string $title, ?string $locale = null): int
     {
+        $locale ??= $this->fixtureLocale;
         $submission = Repo::submission()->newDataObject([
             'contextId' => $contextId,
             'status' => PKPSubmission::STATUS_QUEUED,
-            'locale' => $this->fixtureLocale,
+            'locale' => $locale,
         ]);
         $submissionId = Repo::submission()->dao->insert($submission);
 
         $publication = Repo::publication()->newDataObject([
             'submissionId' => $submissionId,
-            'title' => [$this->fixtureLocale => $title],
+            'title' => [$locale => $title],
         ]);
         $publicationId = Repo::publication()->add($publication);
 

@@ -140,6 +140,30 @@ class CompletedReviewsQueryTest extends ReviewersControlReportTestCase
         $this->assertEquals('Ainda Estou Aqui', $completedReviews[1]->getSubmissionTitle());
     }
 
+    public function testTitleLeftEmptyInTheCurrentLocaleFallsBackToTheSubmissionLocale()
+    {
+        $submissionId = $this->createSubmission($this->contextId, 'O Auto da Compadecida', 'fr_CA');
+        $this->giveTheTitleAnEmptyTranslation($submissionId, $this->locale);
+        $this->createReviewAssignment($submissionId, '2026-01-15 14:32:00');
+
+        $completedReviews = $this->dao->getCompletedReviews($this->contextId);
+
+        $this->assertEquals('O Auto da Compadecida', $completedReviews[0]->getSubmissionTitle());
+    }
+
+    private function giveTheTitleAnEmptyTranslation(int $submissionId, string $locale): void
+    {
+        $publicationId = DB::table('submissions')
+            ->where('submission_id', $submissionId)
+            ->value('current_publication_id');
+        DB::table('publication_settings')->insert([
+            'publication_id' => $publicationId,
+            'locale' => $locale,
+            'setting_name' => 'title',
+            'setting_value' => '',
+        ]);
+    }
+
     private function countQueriesOfCompletedReviews(): int
     {
         DB::flushQueryLog();
