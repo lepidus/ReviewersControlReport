@@ -92,7 +92,7 @@ class ReviewersControlReportDAO
      * title, the workflow it links to, and the date the review was completed.
      * The template renders and escapes them.
      *
-     * @return list<array{title: string, url: string, dateCompleted: string}>
+     * @return list<array{submissionId: int, title: string, url: string, dateCompleted: string}>
      */
     public function getReviewsOfTheGrid(array $completedReviews): array
     {
@@ -100,6 +100,7 @@ class ReviewersControlReportDAO
 
         foreach ($completedReviews as $completedReview) {
             $reviews[] = [
+                'submissionId' => (int) $completedReview->getSubmissionId(),
                 'title' => $this->formatStringLength(
                     $this->getPlainTextTitle($completedReview->getSubmissionTitle()),
                     40
@@ -143,6 +144,18 @@ class ReviewersControlReportDAO
             null,
             ['workflowSubmissionId' => $submissionId]
         );
+    }
+
+    public function getAssignedSubmissionIds(int $userId, int $contextId): array
+    {
+        return DB::table('stage_assignments as sa')
+            ->join('submissions as s', 's.submission_id', '=', 'sa.submission_id')
+            ->where('s.context_id', $contextId)
+            ->where('sa.user_id', $userId)
+            ->distinct()
+            ->pluck('sa.submission_id')
+            ->map(fn ($submissionId) => (int) $submissionId)
+            ->all();
     }
 
     /**

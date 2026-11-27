@@ -2,6 +2,7 @@
 
 use APP\core\Application;
 use APP\facades\Repo;
+use APP\plugins\generic\reviewersControlReport\classes\RCRSubmissionAccess;
 use APP\plugins\generic\reviewersControlReport\controllers\grid\ReviewersGridHandler;
 use Illuminate\Support\Facades\DB;
 use PKP\core\Registry;
@@ -82,22 +83,70 @@ class ReviewersGridAuthorizationTest extends ReviewersControlReportTestCase
         $this->assertFalse($this->mayEditUsersAs(Role::ROLE_ID_SUB_EDITOR));
     }
 
+    public function testManagersOpenEverySubmission()
+    {
+        $submissionId = $this->createSubmission($this->contextId, 'Central do Brasil');
+
+        $this->assertTrue($this->submissionAccessAs(Role::ROLE_ID_MANAGER)->canOpen($submissionId));
+    }
+
+    public function testSiteAdministratorsOpenEverySubmission()
+    {
+        $submissionId = $this->createSubmission($this->contextId, 'Central do Brasil');
+
+        $this->assertTrue($this->submissionAccessAs(Role::ROLE_ID_SITE_ADMIN)->canOpen($submissionId));
+    }
+
+    public function testSectionEditorsOpenOnlyTheSubmissionsTheyAreAssignedTo()
+    {
+        $assignedSubmissionId = $this->createSubmission($this->contextId, 'Central do Brasil');
+        $unassignedSubmissionId = $this->createSubmission($this->contextId, 'Abril Despedaçado');
+
+        $access = $this->submissionAccessAs(Role::ROLE_ID_SUB_EDITOR, [$assignedSubmissionId]);
+
+        $this->assertTrue($access->canOpen($assignedSubmissionId));
+        $this->assertFalse($access->canOpen($unassignedSubmissionId));
+    }
+
+    public function testSectionEditorsDoNotOpenSubmissionsOfOtherJournalsTheyAreAssignedTo()
+    {
+        $otherContextId = $this->createContext('rcr-grid-access-other');
+        $submissionOfOtherJournalId = $this->createSubmission($otherContextId, 'Central do Brasil');
+
+        $access = $this->submissionAccessAs(Role::ROLE_ID_SUB_EDITOR, [$submissionOfOtherJournalId]);
+
+        $this->assertFalse($access->canOpen($submissionOfOtherJournalId));
+    }
+
+    private function submissionAccessAs(int $roleId, array $assignedSubmissionIds = []): RCRSubmissionAccess
+    {
+        $userId = $this->createUser(['userName' => 'walter.salles.' . $roleId]);
+        $userGroupId = $this->giveUserTheRole($userId, $roleId, $this->contextId);
+        foreach ($assignedSubmissionIds as $submissionId) {
+            Repo::stageAssignment()->build($submissionId, $userGroupId, $userId);
+        }
+        $handler = new ReviewersGridHandler();
+        $this->authorizeHandler($handler, $userId, $roleId, 'fetchGrid');
+        $handler->initialize(Application::get()->getRequest());
+
+        return $handler->getSubmissionAccessOfCurrentUser();
+    }
+
     private function mayEditUsersAs(int $roleId, array $userGroupOverrides = []): bool
     {
         $handler = new ReviewersGridHandler();
-        $this->authorizeHandler($handler, $roleId, 'fetchGrid', $userGroupOverrides);
+        $this->authorizeHandler($handler, $this->createUserWithRole($roleId, $userGroupOverrides), $roleId, 'fetchGrid');
 
         return $handler->canCurrentUserEditUsers();
     }
 
     private function authorizeAs(int $roleId, string $operation): bool
     {
-        return $this->authorizeHandler(new ReviewersGridHandler(), $roleId, $operation);
+        return $this->authorizeHandler(new ReviewersGridHandler(), $this->createUserWithRole($roleId), $roleId, $operation);
     }
 
-    private function authorizeHandler(ReviewersGridHandler $handler, int $roleId, string $operation, array $userGroupOverrides = []): bool
+    private function authorizeHandler(ReviewersGridHandler $handler, int $userId, int $roleId, string $operation): bool
     {
-        $userId = $this->createUserWithRole($roleId, $userGroupOverrides);
         $request = $this->mockRequest($this->contextPath . '/reviewers-grid/' . $operation, $userId);
         $user = Repo::user()->get($userId);
         Registry::set('user', $user);

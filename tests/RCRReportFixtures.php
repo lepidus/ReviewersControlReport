@@ -53,7 +53,7 @@ trait RCRReportFixtures
      * Roles live in user groups of a journal, and a journal created by a test
      * has none: the installer seeds them only for the journals it creates.
      */
-    protected function giveUserTheRole(int $userId, int $roleId, ?int $contextId = null, array $userGroupOverrides = []): void
+    protected function giveUserTheRole(int $userId, int $roleId, ?int $contextId = null, array $userGroupOverrides = []): int
     {
         $userGroup = UserGroup::create([...[
             // Site administrators hold their role on the site, which has no
@@ -70,6 +70,8 @@ trait RCRReportFixtures
         ], ...$userGroupOverrides]);
 
         Repo::userGroup()->assignUserToGroup($userId, $userGroup->id);
+
+        return $userGroup->id;
     }
 
     protected function createSubmission(int $contextId, string $title): int

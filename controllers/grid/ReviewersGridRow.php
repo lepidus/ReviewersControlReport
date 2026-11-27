@@ -2,6 +2,7 @@
 
 namespace APP\plugins\generic\reviewersControlReport\controllers\grid;
 
+use APP\plugins\generic\reviewersControlReport\classes\RCRSubmissionAccess;
 use PKP\controllers\grid\GridRow;
 use PKP\core\PKPApplication;
 use PKP\linkAction\LinkAction;
@@ -11,11 +12,13 @@ use PKP\plugins\PluginRegistry;
 class ReviewersGridRow extends GridRow
 {
     private bool $canEditUsers;
+    private RCRSubmissionAccess $submissionAccess;
 
-    public function __construct(bool $canEditUsers = false)
+    public function __construct(bool $canEditUsers = false, ?RCRSubmissionAccess $submissionAccess = null)
     {
         parent::__construct();
         $this->canEditUsers = $canEditUsers;
+        $this->submissionAccess = $submissionAccess ?? RCRSubmissionAccess::toSubmissions([]);
     }
 
     /**
@@ -67,6 +70,11 @@ class ReviewersGridRow extends GridRow
 
     public function getReviews()
     {
-        return $this->getData()->getCompletedReviews();
+        return array_map(
+            fn (array $review) => $this->submissionAccess->canOpen($review['submissionId'])
+                ? $review
+                : [...$review, 'url' => ''],
+            $this->getData()->getCompletedReviews()
+        );
     }
 }
