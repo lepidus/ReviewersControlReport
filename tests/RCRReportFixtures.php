@@ -65,17 +65,18 @@ trait RCRReportFixtures
         return $userGroupId;
     }
 
-    protected function createSubmission(int $contextId, string $title): int
+    protected function createSubmission(int $contextId, string $title, ?string $locale = null): int
     {
+        $locale = $locale ?? $this->fixtureLocale;
         $submission = new Submission();
         $submission->setData('contextId', $contextId);
         $submission->setData('status', STATUS_QUEUED);
-        $submission->setData('locale', $this->fixtureLocale);
+        $submission->setData('locale', $locale);
         $submissionId = DAORegistry::getDAO('SubmissionDAO')->insertObject($submission);
 
         $publication = new Publication();
         $publication->setData('submissionId', $submissionId);
-        $publication->setData('title', $title, $this->fixtureLocale);
+        $publication->setData('title', $title, $locale);
         $publicationId = DAORegistry::getDAO('PublicationDAO')->insertObject($publication);
 
         $submission->setData('currentPublicationId', $publicationId);
