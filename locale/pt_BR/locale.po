@@ -128,6 +128,9 @@ msgstr "Média de qualidade: a média das notas de 1 (muito ruim) a 5 (muito boa
 msgid "plugins.reports.reviewersControlReport.reviewsNotLoaded"
 msgstr "Não foi possível carregar as avaliações. Recolha e expanda a linha para tentar de novo."
 
+msgid "plugins.reports.reviewersControlReport.showReviews"
+msgstr "Mostrar ou ocultar as avaliações concluídas de {$name}"
+
 msgid "plugins.reports.reviewersControlReport.searchReviewers"
 msgstr "Buscar por nome ou e-mail"
 
