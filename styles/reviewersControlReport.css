@@ -176,3 +176,12 @@
 	font-style: normal;
 	cursor: pointer;
 }
+
+.reviewersControlReport__note {
+	font-size: 0.875rem;
+	color: #555;
+}
+
+.reviewersControlReport__panel > p:has(+ .reviewersControlReport__note) {
+	margin-bottom: 0.5rem;
+}

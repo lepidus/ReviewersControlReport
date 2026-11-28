@@ -134,7 +134,7 @@ class ReviewersPageQueryTest extends ReviewersControlReportTestCase
         $this->assertSame(2, $reviewersById[$this->marieta]->getTotalReviewedSubmissions());
         $this->assertSame('4.50', $reviewersById[$this->marieta]->getQualityAverage());
         $this->assertSame(3, $reviewersById[$this->selton]->getTotalReviewedSubmissions());
-        $this->assertSame('---', $reviewersById[$this->selton]->getQualityAverage());
+        $this->assertSame('', $reviewersById[$this->selton]->getQualityAverage());
     }
 
     public function testReviewersAreFoundByPartOfTheirName()

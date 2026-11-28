@@ -51,12 +51,9 @@ class RCRReviewerDTO extends DataObject
         return $this->interests;
     }
 
-    public function getQualityAverage()
+    public function getQualityAverage(): string
     {
-        if ($this->qualityAverage === '' || is_null($this->qualityAverage)) {
-            return "---";
-        }
-        return $this->qualityAverage;
+        return (string) $this->qualityAverage;
     }
 
     public function getTotalReviewedSubmissions(): int

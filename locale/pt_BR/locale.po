@@ -119,6 +119,12 @@ msgstr "Avaliadores"
 msgid "plugins.reports.reviewersControlReport.reviewersList.description"
 msgstr "Os avaliadores deste periódico e as avaliações que concluíram."
 
+msgid "plugins.reports.reviewersControlReport.notRated"
+msgstr "Sem nota"
+
+msgid "plugins.reports.reviewersControlReport.qualityAverage.description"
+msgstr "Média de qualidade: a média das notas de 1 (muito ruim) a 5 (muito boa) que os editores deram às avaliações concluídas. Avaliações sem nota ficam de fora."
+
 msgid "plugins.reports.reviewersControlReport.reviewsNotLoaded"
 msgstr "Não foi possível carregar as avaliações. Recolha e expanda a linha para tentar de novo."
 
