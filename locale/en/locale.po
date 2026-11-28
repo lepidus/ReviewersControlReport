@@ -118,6 +118,12 @@ msgstr "Reviewers"
 msgid "plugins.reports.reviewersControlReport.reviewersList.description"
 msgstr "The reviewers of this journal and the reviews they have completed."
 
+msgid "plugins.reports.reviewersControlReport.notRated"
+msgstr "Not rated"
+
+msgid "plugins.reports.reviewersControlReport.qualityAverage.description"
+msgstr "Quality average: the mean of the ratings from 1 (very poor) to 5 (very good) that editors gave to the completed reviews. Reviews without a rating are left out."
+
 msgid "plugins.reports.reviewersControlReport.reviewsNotLoaded"
 msgstr "The reviews could not be loaded. Collapse and expand the row to try again."
 
