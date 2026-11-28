@@ -50,6 +50,7 @@
 
 		$row.find('a.show_extras').on('click', function() {ldelim}
 			isOpen = !isOpen;
+			$(this).attr('aria-expanded', isOpen ? 'true' : 'false');
 			if (isLoaded || isLoading || !isOpen) {ldelim}
 				$reviews.toggle(isOpen);
 				return;
@@ -92,9 +93,15 @@
 		<td{if $col_class} class="{$col_class}" {/if}>
 			{if ($row->hasActions() || $row->hasReviews()) && $column->hasFlag('firstColumn')}
 				{if $row->hasReviews() || $row->getActions(\PKP\controllers\grid\GridHandler::GRID_ACTION_POSITION_DEFAULT)}
-					<a href="#" class="show_extras">
-						<span class="pkp_screen_reader">{translate key="grid.settings"}</span>
-					</a>
+					{if $row->hasReviews()}
+						<a href="#" class="show_extras" role="button" aria-expanded="false">
+							<span class="pkp_screen_reader">{translate key="plugins.reports.reviewersControlReport.showReviews" name=$row->getData()->getFullName()|escape}</span>
+						</a>
+					{else}
+						<a href="#" class="show_extras">
+							<span class="pkp_screen_reader">{translate key="grid.settings"}</span>
+						</a>
+					{/if}
 				{/if}
 				{$cells[$smarty.foreach.columnLoop.index]}
 				<div class="row_actions">
