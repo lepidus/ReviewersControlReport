@@ -127,6 +127,7 @@ class ReviewersGridHandler extends GridHandler
 
         return parent::renderFilter($request, array_merge($filterData, [
             'sortableColumns' => $sortableColumns,
+            'filterSelectionJson' => $this->createFilter($this->getFilterSelectionData($request))->toScriptJson(),
             'pageParamName' => self::getPageParamName($this->getId()),
         ]));
     }

@@ -76,4 +76,14 @@ class RCRReviewersFilterTest extends ReviewersControlReportTestCase
         $this->assertSame(['walter', 'salles'], RCRReviewersFilter::fromValues(null, null, ' walter   salles ')->getSearchWords());
         $this->assertSame([], RCRReviewersFilter::fromValues(null, null, '   ')->getSearchWords());
     }
+
+    public function testFilterGivenToTheScriptOfThePageCannotOpenOrCloseHtml()
+    {
+        $json = RCRReviewersFilter::fromValues(null, null, '</script><!--<script>"\'&')->toScriptJson();
+
+        foreach (['<', '>', '&', "'"] as $htmlCharacter) {
+            $this->assertStringNotContainsString($htmlCharacter, $json);
+        }
+        $this->assertSame('</script><!--<script>"\'&', json_decode($json, true)['search']);
+    }
 }
