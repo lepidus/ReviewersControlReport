@@ -30,12 +30,13 @@ class ReviewersGridHandlerTest extends PKPTestCase
         $request->method('getUserVar')->willReturnMap([
             ['orderBy', 'totalReviews'],
             ['orderDirection', 'asc'],
+            ['search', 'salles'],
         ]);
 
         $gridHandler = new ReviewersGridHandler();
 
         $this->assertSame(
-            ['orderBy' => 'totalReviews', 'orderDirection' => 'asc'],
+            ['orderBy' => 'totalReviews', 'orderDirection' => 'asc', 'search' => 'salles'],
             $gridHandler->getFilterSelectionData($request)
         );
     }

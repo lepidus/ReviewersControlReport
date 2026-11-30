@@ -49,8 +49,24 @@ class RCRReviewersFilterTest extends PKPTestCase
     public function testFilterTravelsAsTheGridRequestParameters()
     {
         $this->assertSame(
-            ['orderBy' => 'email', 'orderDirection' => 'desc'],
-            RCRReviewersFilter::fromValues('email', 'desc')->toArray()
+            ['orderBy' => 'email', 'orderDirection' => 'desc', 'search' => 'salles'],
+            RCRReviewersFilter::fromValues('email', 'desc', 'salles')->toArray()
         );
+    }
+
+    public function testSearchIsTrimmed()
+    {
+        $this->assertSame('walter salles', RCRReviewersFilter::fromValues(null, null, "  walter salles \n")->getSearch());
+    }
+
+    public function testNoSearchMeansAnEmptySearch()
+    {
+        $this->assertSame('', RCRReviewersFilter::fromValues(null, null)->getSearch());
+    }
+
+    public function testSearchIsSplitIntoItsWords()
+    {
+        $this->assertSame(['walter', 'salles'], RCRReviewersFilter::fromValues(null, null, ' walter   salles ')->getSearchWords());
+        $this->assertSame([], RCRReviewersFilter::fromValues(null, null, '   ')->getSearchWords());
     }
 }
