@@ -116,7 +116,7 @@ class ReviewersControlReportDAO
                 $query->orderBy('u.email', $direction);
                 break;
             case RCRReviewersFilter::ORDER_BY_AFFILIATION:
-                $affiliation = $this->localizedUserSetting($query, 'affiliation');
+                $affiliation = $this->shownAffiliation($query);
                 $query->orderByRaw("{$affiliation} = ''")->orderByRaw("{$affiliation} {$direction}");
                 break;
             case RCRReviewersFilter::ORDER_BY_QUALITY_AVERAGE:
@@ -156,20 +156,20 @@ class ReviewersControlReportDAO
         return "TRIM(CONCAT(COALESCE({$givenName}, ''), ' ', COALESCE({$familyName}, '')))";
     }
 
-    private function localizedUserSetting(Builder $query, string $settingName): string
+    private function shownAffiliation(Builder $query): string
     {
-        $locales = array_unique([Locale::getLocale(), Application::get()->getRequest()->getSite()->getPrimaryLocale()]);
-        $values = [];
-        foreach (array_values($locales) as $index => $locale) {
-            $alias = "us_{$settingName}_{$index}";
-            $query->leftJoin(
-                "user_settings AS {$alias}",
-                fn ($join) => $join->on("{$alias}.user_id", '=', 'u.user_id')
-                    ->where("{$alias}.setting_name", '=', $settingName)
-                    ->where("{$alias}.locale", '=', $locale)
-            );
-            $values[] = "NULLIF({$alias}.setting_value, '')";
-        }
+        $request = Application::get()->getRequest();
+        $locales = array_unique(array_filter([
+            Locale::getLocale(),
+            $request->getSite()->getPrimaryLocale(),
+            $request->getContext()?->getPrimaryLocale(),
+        ]));
+        $values = array_map(fn (string $locale) => $this->userSettingIn($query, 'affiliation', $locale), $locales);
+        $values[] = "(SELECT us_affiliation_any.setting_value FROM user_settings us_affiliation_any
+            WHERE us_affiliation_any.user_id = u.user_id
+                AND us_affiliation_any.setting_name = 'affiliation'
+                AND us_affiliation_any.setting_value <> ''
+            ORDER BY us_affiliation_any.locale LIMIT 1)";
 
         return 'COALESCE(' . implode(', ', $values) . ", '')";
     }
