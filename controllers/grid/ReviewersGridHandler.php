@@ -127,7 +127,10 @@ class ReviewersGridHandler extends GridHandler
             $headerIndex++;
         }
 
-        return parent::renderFilter($request, array_merge($filterData, ['sortableColumns' => $sortableColumns]));
+        return parent::renderFilter($request, array_merge($filterData, [
+            'sortableColumns' => $sortableColumns,
+            'pageParamName' => self::getPageParamName($this->getId()),
+        ]));
     }
 
     private function createFilter(array $filterSelectionData): RCRReviewersFilter

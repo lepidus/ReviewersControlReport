@@ -51,6 +51,7 @@
 	{csrf}
 	<input type="hidden" name="orderBy" value="{$filterSelectionData.orderBy|escape}">
 	<input type="hidden" name="orderDirection" value="{$filterSelectionData.orderDirection|escape}">
+	<input type="hidden" name="{$filterData.pageParamName|escape}" value="1">
 	<label class="reviewersControlReport__searchLabel" for="reviewersGridSearch">{translate key="plugins.reports.reviewersControlReport.searchReviewers"}</label>
 	<div class="reviewersControlReport__searchControls">
 		<input type="search" class="field search" id="reviewersGridSearch" name="search" value="{$filterSelectionData.search|escape}">
