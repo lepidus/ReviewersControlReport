@@ -124,7 +124,7 @@ class ReviewersControlReportDAO extends DAO
                 $query->orderBy('u.email', $direction);
                 break;
             case RCRReviewersFilter::ORDER_BY_AFFILIATION:
-                $affiliation = $this->localizedUserSetting($query, 'affiliation');
+                $affiliation = $this->shownAffiliation($query);
                 $query->orderByRaw("{$affiliation} = ''")->orderByRaw("{$affiliation} {$direction}");
                 break;
             case RCRReviewersFilter::ORDER_BY_QUALITY_AVERAGE:
@@ -164,6 +164,28 @@ class ReviewersControlReportDAO extends DAO
         return "TRIM(CONCAT(COALESCE({$givenName}, ''), ' ', COALESCE({$familyName}, '')))";
     }
 
+    private function shownAffiliation(Builder $query): string
+    {
+        $request = Application::get()->getRequest();
+        $context = $request->getContext();
+        $locales = array_unique(array_filter([
+            AppLocale::getLocale(),
+            $context ? $context->getPrimaryLocale() : null,
+            $request->getSite()->getPrimaryLocale(),
+        ]));
+        $values = [];
+        foreach ($locales as $locale) {
+            $values[] = $this->userSettingIn($query, 'affiliation', $locale);
+        }
+        $values[] = "(SELECT us_affiliation_any.setting_value FROM user_settings us_affiliation_any
+            WHERE us_affiliation_any.user_id = u.user_id
+                AND us_affiliation_any.setting_name = 'affiliation'
+                AND us_affiliation_any.setting_value <> ''
+            ORDER BY us_affiliation_any.locale LIMIT 1)";
+
+        return 'COALESCE(' . implode(', ', $values) . ", '')";
+    }
+
     private function userSettingIn(Builder $query, string $settingName, string $locale): string
     {
         $alias = 'us_' . $settingName . '_' . preg_replace('/\W/', '_', $locale);
@@ -174,23 +196,6 @@ class ReviewersControlReportDAO extends DAO
         });
 
         return "NULLIF({$alias}.setting_value, '')";
-    }
-
-    private function localizedUserSetting(Builder $query, string $settingName): string
-    {
-        $locales = array_unique([AppLocale::getLocale(), Application::get()->getRequest()->getSite()->getPrimaryLocale()]);
-        $values = [];
-        foreach (array_values($locales) as $index => $locale) {
-            $alias = "us_{$settingName}_{$index}";
-            $query->leftJoin("user_settings AS {$alias}", function ($join) use ($alias, $settingName, $locale) {
-                $join->on("{$alias}.user_id", '=', 'u.user_id')
-                    ->where("{$alias}.setting_name", '=', $settingName)
-                    ->where("{$alias}.locale", '=', $locale);
-            });
-            $values[] = "NULLIF({$alias}.setting_value, '')";
-        }
-
-        return 'COALESCE(' . implode(', ', $values) . ", '')";
     }
 
     private function totalsOfContext(int $contextId): Builder

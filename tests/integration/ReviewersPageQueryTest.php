@@ -121,6 +121,13 @@ class ReviewersPageQueryTest extends DatabaseTestCase
         $this->assertSame([$this->fernanda, $this->marieta, $this->selton], $this->orderedIds('affiliation', 'desc'));
     }
 
+    public function testReviewersAreOrderedByTheAffiliationTheGridShowsFromAnotherLanguage()
+    {
+        $this->setUserSetting($this->selton, 'affiliation', 'fr_CA', 'Alpha Filmes');
+
+        $this->assertSame([$this->marieta, $this->selton, $this->fernanda], $this->orderedIds('affiliation', 'asc'));
+    }
+
     public function testReviewersAreOrderedByCompletedReviews()
     {
         $this->assertSame([$this->selton, $this->marieta, $this->fernanda], $this->orderedIds('totalReviews', 'desc'));
