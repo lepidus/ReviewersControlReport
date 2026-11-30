@@ -192,7 +192,7 @@ class CompletedReviewsQueryTest extends DatabaseTestCase
 
         Capsule::flushQueryLog();
         Capsule::enableQueryLog();
-        $page = $this->dao->getReviewers($this->contextId, null, null, null, new DBResultRange(10, 1));
+        $page = $this->dao->getReviewersPage($this->contextId, new DBResultRange(10, 1));
         $queries = Capsule::getQueryLog();
         Capsule::disableQueryLog();
 

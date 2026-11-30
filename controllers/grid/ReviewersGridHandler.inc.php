@@ -4,6 +4,7 @@ import('lib.pkp.classes.controllers.grid.GridHandler');
 import('plugins.generic.reviewersControlReport.controllers.grid.ReviewersGridCellProvider');
 import('plugins.generic.reviewersControlReport.classes.ReviewersControlReportDAO');
 import('plugins.generic.reviewersControlReport.classes.RCRSubmissionAccess');
+import('plugins.generic.reviewersControlReport.classes.RCRReviewersFilter');
 import('lib.pkp.classes.core.JSONMessage');
 
 class ReviewersGridHandler extends GridHandler
@@ -78,8 +79,60 @@ class ReviewersGridHandler extends GridHandler
         $rangeInfo = $this->getGridRangeInfo($request, $this->getId());
 
         $reviewersControlReportDAO = new ReviewersControlReportDAO();
-        $reviewers = $reviewersControlReportDAO->getReviewers($contextId, null, null, null, $rangeInfo);
-        return $reviewers;
+        return $reviewersControlReportDAO->getReviewersPage($contextId, $rangeInfo, $this->createFilter((array) $filter));
+    }
+
+    protected function getFilterForm()
+    {
+        return $this->getPluginTemplate('gridFilter.tpl');
+    }
+
+    protected function isFilterFormCollapsible()
+    {
+        return false;
+    }
+
+    public function getFilterSelectionData($request)
+    {
+        return RCRReviewersFilter::fromValues(
+            $this->stringOrNull($request->getUserVar('orderBy')),
+            $this->stringOrNull($request->getUserVar('orderDirection'))
+        )->toArray();
+    }
+
+    protected function renderFilter($request, $filterData = [])
+    {
+        $defaultDirections = RCRReviewersFilter::getSortableColumns();
+        $sortableColumns = [];
+        $headerIndex = 0;
+        foreach ($this->getColumns() as $column) {
+            if ($column->hasFlag('indent')) {
+                continue;
+            }
+            if (isset($defaultDirections[$column->getId()])) {
+                $sortableColumns[] = [
+                    'headerIndex' => $headerIndex,
+                    'orderBy' => $column->getId(),
+                    'defaultDirection' => $defaultDirections[$column->getId()],
+                ];
+            }
+            $headerIndex++;
+        }
+
+        return parent::renderFilter($request, array_merge($filterData, ['sortableColumns' => $sortableColumns]));
+    }
+
+    private function createFilter(array $filterSelectionData): RCRReviewersFilter
+    {
+        return RCRReviewersFilter::fromValues(
+            $filterSelectionData['orderBy'] ?? null,
+            $filterSelectionData['orderDirection'] ?? null
+        );
+    }
+
+    private function stringOrNull($value): ?string
+    {
+        return is_string($value) ? $value : null;
     }
 
     protected function getRowInstance()
@@ -105,14 +158,12 @@ class ReviewersGridHandler extends GridHandler
             'reviews' => $reviews,
             'columnsCount' => $this->getColumnsCount('indent'),
         ]);
-        return new JSONMessage(true, $templateManager->fetch($this->getReviewsTemplate()));
+        return new JSONMessage(true, $templateManager->fetch($this->getPluginTemplate('gridReviews.tpl')));
     }
 
-    protected function getReviewsTemplate(): string
+    protected function getPluginTemplate(string $template): string
     {
-        $plugin = PluginRegistry::getPlugin('generic', 'ReviewersControlReportPlugin');
-
-        return $plugin->getTemplateResource('gridReviews.tpl');
+        return PluginRegistry::getPlugin('generic', 'ReviewersControlReportPlugin')->getTemplateResource($template);
     }
 
     public function getSubmissionAccessOfCurrentUser(): RCRSubmissionAccess

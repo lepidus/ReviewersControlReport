@@ -7,8 +7,10 @@ import('plugins.generic.reviewersControlReport.classes.RCRClosedDateInterval');
 import('plugins.generic.reviewersControlReport.classes.RCRCompletedReview');
 import('plugins.generic.reviewersControlReport.classes.RCRReviewerTotals');
 import('lib.pkp.classes.core.VirtualArrayIterator');
+import('plugins.generic.reviewersControlReport.classes.RCRReviewersFilter');
 
 use Illuminate\Database\Capsule\Manager as Capsule;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 
 /** @class */
@@ -40,90 +42,125 @@ class ReviewersControlReportDAO extends DAO
         return $allUserReviewersIds;
     }
 
-    public function getReviewers($contextId = null, $searchType = null, $search = null, $searchMatch = null, $dbResultRange = null)
+    /**
+     * One page of reviewers, in the iterator the grid pages through.
+     */
+    public function getReviewersPage(int $contextId, DBResultRange $dbResultRange, ?RCRReviewersFilter $filter = null): VirtualArrayIterator
     {
-        $paramArray = array(ASSOC_TYPE_USER, 'interest', IDENTITY_SETTING_GIVENNAME, IDENTITY_SETTING_FAMILYNAME);
-        $paramArray = array_merge($paramArray, $this->userDao->getFetchParameters());
-        $roleId = ROLE_ID_REVIEWER;
-        $paramArray[] = (int) $roleId;
-        if (isset($contextId)) {
-            $paramArray[] = (int) $contextId;
+        if ($filter === null) {
+            $filter = RCRReviewersFilter::fromValues(null, null);
         }
-        if ($contextId === null && $roleId === null) {
-            return null;
-        }
+        $query = $this->reviewersOfContext($contextId);
+        $totalCount = (clone $query)->count();
 
-        $searchSql = '';
+        $count = $dbResultRange->getCount();
+        $offset = $dbResultRange->getOffset() + max(0, ($dbResultRange->getPage() - 1) * $count);
+        $rows = $this->orderReviewers($query, $contextId, $filter)
+            ->limit($count)
+            ->offset($offset)
+            ->get(['u.user_id', 'totals.completed_reviews', 'totals.quality_average']);
 
-        $searchTypeMap = array(
-            IDENTITY_SETTING_GIVENNAME => 'usgs.setting_value',
-            IDENTITY_SETTING_FAMILYNAME => 'usfs.setting_value',
-            USER_FIELD_USERNAME => 'u.username',
-            USER_FIELD_EMAIL => 'u.email',
-            USER_FIELD_INTERESTS => 'cves.setting_value'
-        );
-
-        if (!empty($search) && isset($searchTypeMap[$searchType])) {
-            $fieldName = $searchTypeMap[$searchType];
-            switch ($searchMatch) {
-                case 'is':
-                    $searchSql = "AND LOWER($fieldName) = LOWER(?)";
-                    $paramArray[] = $search;
-                    break;
-                case 'contains':
-                    $searchSql = "AND LOWER($fieldName) LIKE LOWER(?)";
-                    $paramArray[] = '%' . $search . '%';
-                    break;
-                case 'startsWith':
-                    $searchSql = "AND LOWER($fieldName) LIKE LOWER(?)";
-                    $paramArray[] = $search . '%';
-                    break;
-            }
-        } elseif (!empty($search)) {
-            switch ($searchType) {
-                case USER_FIELD_USERID:
-                    $searchSql = 'AND u.user_id=?';
-                    $paramArray[] = $search;
-                    break;
-            }
-        }
-
-        $searchSql .= ' ' . $this->userDao->getOrderBy();
-
-        $sql = 'SELECT DISTINCT u.*,
-        ' . $this->userDao->getFetchColumns() . '
-        FROM users AS u
-        LEFT JOIN user_user_groups uug ON (uug.user_id = u.user_id)
-        LEFT JOIN user_groups ug ON (ug.user_group_id = uug.user_group_id)
-        LEFT JOIN controlled_vocabs cv ON (cv.assoc_type = ? AND cv.assoc_id = u.user_id AND cv.symbolic = ?)
-        LEFT JOIN user_settings usgs ON (usgs.user_id = u.user_id AND usgs.setting_name = ?)
-        LEFT JOIN user_settings usfs ON (usfs.user_id = u.user_id AND usfs.setting_name = ?)
-        LEFT JOIN controlled_vocab_entries cve ON (cve.controlled_vocab_id = cv.controlled_vocab_id)
-        LEFT JOIN controlled_vocab_entry_settings cves ON (cves.controlled_vocab_entry_id = cve.controlled_vocab_entry_id)
-        ' . $this->userDao->getFetchJoins() . '
-        WHERE 1=1 AND ug.role_id = ?' . (isset($contextId) ? ' AND ug.context_id = ?' : '') . ' ' . $searchSql;
-        $result = $this->retrieveRange(
-            $sql,
-            $paramArray,
-            $dbResultRange
-        );
-
+        $totals = [];
         $reviewerIds = [];
-        foreach ($result as $row) {
+        foreach ($rows as $row) {
             $reviewerIds[] = (int) $row->user_id;
-        }
-        $reviewers = $this->createReviewers((int) $contextId, $reviewerIds);
-
-        if ($dbResultRange && $dbResultRange->isValid()) {
-            return new VirtualArrayIterator(
-                $reviewers,
-                (int) $this->countRecords($sql, $paramArray),
-                $dbResultRange->getPage(),
-                $dbResultRange->getCount()
-            );
+            if ($row->completed_reviews !== null) {
+                $totals[(int) $row->user_id] = $this->createTotals($row);
+            }
         }
 
-        return new VirtualArrayIterator($reviewers, count($reviewers));
+        $reviewers = $this->createReviewers($reviewerIds, $totals);
+
+        return new VirtualArrayIterator(
+            $reviewers,
+            $totalCount,
+            $dbResultRange->getPage(),
+            $count
+        );
+    }
+
+    private function reviewersOfContext(int $contextId): Builder
+    {
+        return Capsule::table('users AS u')
+            ->whereExists(function (Builder $query) use ($contextId) {
+                $query->from('user_user_groups AS uug')
+                    ->join('user_groups AS ug', 'ug.user_group_id', '=', 'uug.user_group_id')
+                    ->whereColumn('uug.user_id', 'u.user_id')
+                    ->where('ug.role_id', ROLE_ID_REVIEWER)
+                    ->where('ug.context_id', $contextId);
+            });
+    }
+
+    private function orderReviewers(Builder $query, int $contextId, RCRReviewersFilter $filter): Builder
+    {
+        $direction = $filter->getDirection();
+        $query->leftJoinSub($this->totalsOfContext($contextId), 'totals', 'totals.reviewer_id', '=', 'u.user_id');
+
+        switch ($filter->getOrderBy()) {
+            case RCRReviewersFilter::ORDER_BY_EMAIL:
+                $query->orderBy('u.email', $direction);
+                break;
+            case RCRReviewersFilter::ORDER_BY_AFFILIATION:
+                $affiliation = $this->localizedUserSetting($query, 'affiliation');
+                $query->orderByRaw("{$affiliation} = ''")->orderByRaw("{$affiliation} {$direction}");
+                break;
+            case RCRReviewersFilter::ORDER_BY_QUALITY_AVERAGE:
+                $query->orderByRaw('totals.quality_average IS NULL')->orderBy('totals.quality_average', $direction);
+                break;
+            case RCRReviewersFilter::ORDER_BY_COMPLETED_REVIEWS:
+                $query->orderByRaw("COALESCE(totals.completed_reviews, 0) {$direction}");
+                break;
+        }
+
+        $nameDirection = $filter->getOrderBy() === RCRReviewersFilter::ORDER_BY_NAME ? $direction : RCRReviewersFilter::DIRECTION_ASC;
+        foreach ([IDENTITY_SETTING_GIVENNAME, IDENTITY_SETTING_FAMILYNAME] as $nameSetting) {
+            $query->orderByRaw($this->localizedUserSetting($query, $nameSetting) . " {$nameDirection}");
+        }
+
+        return $query->orderBy('u.user_id');
+    }
+
+    private function localizedUserSetting(Builder $query, string $settingName): string
+    {
+        $locales = array_unique([AppLocale::getLocale(), Application::get()->getRequest()->getSite()->getPrimaryLocale()]);
+        $values = [];
+        foreach (array_values($locales) as $index => $locale) {
+            $alias = "us_{$settingName}_{$index}";
+            $query->leftJoin("user_settings AS {$alias}", function ($join) use ($alias, $settingName, $locale) {
+                $join->on("{$alias}.user_id", '=', 'u.user_id')
+                    ->where("{$alias}.setting_name", '=', $settingName)
+                    ->where("{$alias}.locale", '=', $locale);
+            });
+            $values[] = "NULLIF({$alias}.setting_value, '')";
+        }
+
+        return 'COALESCE(' . implode(', ', $values) . ", '')";
+    }
+
+    private function totalsOfContext(int $contextId): Builder
+    {
+        return $this->completedReviewsOfContext($contextId)
+            ->groupBy('ra.reviewer_id')
+            ->select([
+                'ra.reviewer_id',
+                Capsule::raw('COUNT(*) AS completed_reviews'),
+                Capsule::raw('AVG(ra.quality) AS quality_average'),
+            ]);
+    }
+
+    private function completedReviewsOfContext(int $contextId): Builder
+    {
+        return Capsule::table('review_assignments AS ra')
+            ->join('submissions AS s', 's.submission_id', '=', 'ra.submission_id')
+            ->whereRaw(self::COMPLETED_REVIEWS_OF_CONTEXT, [$contextId]);
+    }
+
+    private function createTotals(object $row): RCRReviewerTotals
+    {
+        return new RCRReviewerTotals(
+            (int) $row->completed_reviews,
+            $row->quality_average === null ? null : (float) $row->quality_average
+        );
     }
 
     public function getReviewerUser($reviewerId)
@@ -133,10 +170,8 @@ class ReviewersControlReportDAO extends DAO
         return $user;
     }
 
-    private function createReviewers(int $contextId, array $reviewerIds): array
+    private function createReviewers(array $reviewerIds, array $totals): array
     {
-        $totals = $this->getReviewerTotals($contextId, $reviewerIds);
-
         $reviewers = [];
         foreach ($reviewerIds as $reviewerId) {
             $reviewerUser = $this->getReviewerUser($reviewerId);

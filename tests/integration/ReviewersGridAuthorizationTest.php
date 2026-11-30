@@ -65,7 +65,7 @@ class ReviewersGridAuthorizationTest extends DatabaseTestCase
         $this->createCompletedReview($assignedSubmissionId, $reviewerId, '2026-01-15 14:32:00');
         $this->createCompletedReview($unassignedSubmissionId, $reviewerId, '2026-02-15 14:32:00');
 
-        $handler = $this->handlerAuthorizedAs(ROLE_ID_SUB_EDITOR, [$assignedSubmissionId], new ReviewersGridHandlerWithPluginTemplates());
+        $handler = $this->handlerAuthorizedAs(ROLE_ID_SUB_EDITOR, [$assignedSubmissionId]);
         $html = $handler->fetchReviews(['reviewerId' => $reviewerId], Application::get()->getRequest())->getContent();
 
         $this->assertMatchesRegularExpression('/<a href="[^"]+">Central do Brasil<\/a>/', $html);
@@ -147,7 +147,7 @@ class ReviewersGridAuthorizationTest extends DatabaseTestCase
         return $this->handlerAuthorizedAs($roleId, $assignedSubmissionIds)->getSubmissionAccessOfCurrentUser();
     }
 
-    private function handlerAuthorizedAs(int $roleId, array $assignedSubmissionIds = [], ?ReviewersGridHandler $handler = null): ReviewersGridHandler
+    private function handlerAuthorizedAs(int $roleId, array $assignedSubmissionIds = []): ReviewersGridHandler
     {
         $userId = $this->createUser(['userName' => 'walter.salles.' . $roleId]);
         $userGroupId = $this->giveUserTheRole($userId, $roleId, $this->contextId);
@@ -155,7 +155,7 @@ class ReviewersGridAuthorizationTest extends DatabaseTestCase
         foreach ($assignedSubmissionIds as $submissionId) {
             $stageAssignmentDao->build($submissionId, $userGroupId, $userId);
         }
-        $handler = $handler ?? new ReviewersGridHandler();
+        $handler = new ReviewersGridHandlerWithPluginTemplates();
         $this->authorizeHandler($handler, $userId, $roleId, 'fetchGrid');
         $handler->initialize(Application::get()->getRequest());
 
@@ -164,7 +164,7 @@ class ReviewersGridAuthorizationTest extends DatabaseTestCase
 
     private function mayEditUsersAs(int $roleId): bool
     {
-        $handler = new ReviewersGridHandler();
+        $handler = new ReviewersGridHandlerWithPluginTemplates();
         $this->authorizeHandler($handler, $this->createUserWithRole($roleId), $roleId, 'fetchGrid');
 
         return $handler->canCurrentUserEditUsers();
@@ -172,7 +172,7 @@ class ReviewersGridAuthorizationTest extends DatabaseTestCase
 
     private function authorizeAs(int $roleId, string $operation): bool
     {
-        return $this->authorizeHandler(new ReviewersGridHandler(), $this->createUserWithRole($roleId), $roleId, $operation);
+        return $this->authorizeHandler(new ReviewersGridHandlerWithPluginTemplates(), $this->createUserWithRole($roleId), $roleId, $operation);
     }
 
     private function authorizeHandler(ReviewersGridHandler $handler, int $userId, int $roleId, string $operation): bool
@@ -232,8 +232,8 @@ class ReviewersGridAuthorizationTest extends DatabaseTestCase
 
 class ReviewersGridHandlerWithPluginTemplates extends ReviewersGridHandler
 {
-    protected function getReviewsTemplate(): string
+    protected function getPluginTemplate(string $template): string
     {
-        return 'file:' . dirname(__DIR__, 2) . '/templates/gridReviews.tpl';
+        return 'file:' . dirname(__DIR__, 2) . '/templates/' . $template;
     }
 }

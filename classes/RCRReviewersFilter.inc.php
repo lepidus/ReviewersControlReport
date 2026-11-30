@@ -1,0 +1,61 @@
+<?php
+
+class RCRReviewersFilter
+{
+    public const ORDER_BY_NAME = 'fullName';
+    public const ORDER_BY_EMAIL = 'email';
+    public const ORDER_BY_AFFILIATION = 'affiliation';
+    public const ORDER_BY_QUALITY_AVERAGE = 'score';
+    public const ORDER_BY_COMPLETED_REVIEWS = 'totalReviews';
+
+    public const DIRECTION_ASC = 'asc';
+    public const DIRECTION_DESC = 'desc';
+
+    private const SORTABLE_COLUMNS = [
+        self::ORDER_BY_NAME => self::DIRECTION_ASC,
+        self::ORDER_BY_EMAIL => self::DIRECTION_ASC,
+        self::ORDER_BY_AFFILIATION => self::DIRECTION_ASC,
+        self::ORDER_BY_QUALITY_AVERAGE => self::DIRECTION_DESC,
+        self::ORDER_BY_COMPLETED_REVIEWS => self::DIRECTION_DESC,
+    ];
+
+    private $orderBy;
+    private $direction;
+
+    private function __construct(string $orderBy, string $direction)
+    {
+        $this->orderBy = $orderBy;
+        $this->direction = $direction;
+    }
+
+    public static function fromValues(?string $orderBy, ?string $direction): self
+    {
+        if (!isset(self::SORTABLE_COLUMNS[$orderBy])) {
+            return new self(self::ORDER_BY_NAME, self::SORTABLE_COLUMNS[self::ORDER_BY_NAME]);
+        }
+
+        $isKnownDirection = in_array($direction, [self::DIRECTION_ASC, self::DIRECTION_DESC], true);
+
+        return new self($orderBy, $isKnownDirection ? $direction : self::SORTABLE_COLUMNS[$orderBy]);
+    }
+
+    public static function getSortableColumns(): array
+    {
+        return self::SORTABLE_COLUMNS;
+    }
+
+    public function getOrderBy(): string
+    {
+        return $this->orderBy;
+    }
+
+    public function getDirection(): string
+    {
+        return $this->direction;
+    }
+
+    public function toArray(): array
+    {
+        return ['orderBy' => $this->orderBy, 'orderDirection' => $this->direction];
+    }
+}
