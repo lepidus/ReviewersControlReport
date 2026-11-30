@@ -64,6 +64,12 @@ msgstr "Leave both dates empty to include every completed review."
 msgid "plugins.reports.reviewersControlReport.dateCompletedInterval"
 msgstr "Review completion date range"
 
+msgid "plugins.reports.reviewersControlReport.generateStep"
+msgstr "Download the spreadsheet"
+
+msgid "plugins.reports.reviewersControlReport.generateStep.description"
+msgstr "The report type and the period above apply only to this spreadsheet."
+
 msgid "plugins.reports.reviewersControlReport.warning.invalidDateInterval"
 msgstr "The start date must not be later than the end date."
 

@@ -29,23 +29,27 @@
 
             {fbvFormArea id="reportPeriodArea" title="plugins.reports.reviewersControlReport.dateCompletedInterval"}
                 {fbvFormSection description="plugins.reports.reviewersControlReport.dateCompletedInterval.description"}
-                    {* Plain halves rather than nested form sections: a section
-                       carries a bottom margin that staggers the two floats *}
-                    <div class="inline pkp_helpers_half">
-                        <label for="startDateInterval">{translate key="common.from"}</label>
-                        <input type="date" class="field text" id="startDateInterval" name="startDateInterval" value="{$startDateInterval|escape}" />
-                    </div>
-                    <div class="inline pkp_helpers_half">
-                        <label for="endDateInterval">{translate key="common.until"}</label>
-                        <input type="date" class="field text" id="endDateInterval" name="endDateInterval" value="{$endDateInterval|escape}" />
+                    <div class="reviewersControlReport__period">
+                        <div>
+                            <label for="startDateInterval">{translate key="common.from"}</label>
+                            <input type="date" class="field text" id="startDateInterval" name="startDateInterval" value="{$startDateInterval|escape}" />
+                        </div>
+                        <div>
+                            <label for="endDateInterval">{translate key="common.until"}</label>
+                            <input type="date" class="field text" id="endDateInterval" name="endDateInterval" value="{$endDateInterval|escape}" />
+                        </div>
                     </div>
                 {/fbvFormSection}
             {/fbvFormArea}
 
-            {fbvFormSection class="formButtons form_buttons"}
-                <span class="pkp_spinner"></span>
-                {fbvElement type="submit" class="pkp_button_primary submitFormButton" id="generateReport" name="submitFormButton" label="plugins.reports.reviewersControlReport.toCsv"}
-            {/fbvFormSection}
+            {fbvFormArea id="generateReportArea" title="plugins.reports.reviewersControlReport.generateStep"}
+                {fbvFormSection description="plugins.reports.reviewersControlReport.generateStep.description"}
+                    <div class="reviewersControlReport__generate">
+                        {fbvElement type="submit" class="pkp_button_primary submitFormButton" id="generateReport" name="submitFormButton" label="plugins.reports.reviewersControlReport.toCsv"}
+                        <span class="pkp_spinner"></span>
+                    </div>
+                {/fbvFormSection}
+            {/fbvFormArea}
         </form>
     </div>
 

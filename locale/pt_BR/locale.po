@@ -65,6 +65,12 @@ msgstr "Deixe as duas datas em branco para incluir todas as avaliações conclu�
 msgid "plugins.reports.reviewersControlReport.dateCompletedInterval"
 msgstr "Intervalo da data de conclusão do parecer"
 
+msgid "plugins.reports.reviewersControlReport.generateStep"
+msgstr "Baixar a planilha"
+
+msgid "plugins.reports.reviewersControlReport.generateStep.description"
+msgstr "O tipo de relatório e o período acima valem apenas para esta planilha."
+
 msgid "plugins.reports.reviewersControlReport.warning.invalidDateInterval"
 msgstr "A data inicial não pode ser posterior à data final."
 

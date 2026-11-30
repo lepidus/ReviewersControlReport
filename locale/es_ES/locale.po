@@ -65,6 +65,12 @@ msgstr "Deje ambas fechas en blanco para incluir todas las revisiones completada
 msgid "plugins.reports.reviewersControlReport.dateCompletedInterval"
 msgstr "Intervalo de la fecha de finalización de la revisión"
 
+msgid "plugins.reports.reviewersControlReport.generateStep"
+msgstr "Descargar la hoja de cálculo"
+
+msgid "plugins.reports.reviewersControlReport.generateStep.description"
+msgstr "El tipo de informe y el período indicados arriba solo se aplican a esta hoja de cálculo."
+
 msgid "plugins.reports.reviewersControlReport.warning.invalidDateInterval"
 msgstr "La fecha inicial no puede ser posterior a la fecha final."
 
