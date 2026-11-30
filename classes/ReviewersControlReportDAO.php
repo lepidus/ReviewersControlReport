@@ -333,8 +333,10 @@ class ReviewersControlReportDAO
     {
         return DB::table('stage_assignments as sa')
             ->join('submissions as s', 's.submission_id', '=', 'sa.submission_id')
+            ->join('user_groups as ug', 'ug.user_group_id', '=', 'sa.user_group_id')
             ->where('s.context_id', $contextId)
             ->where('sa.user_id', $userId)
+            ->whereIn('ug.role_id', [Role::ROLE_ID_MANAGER, Role::ROLE_ID_SUB_EDITOR, Role::ROLE_ID_ASSISTANT])
             ->distinct()
             ->pluck('sa.submission_id')
             ->map(fn ($submissionId) => (int) $submissionId)
