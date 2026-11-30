@@ -146,6 +146,21 @@ class ReviewersPageQueryTest extends DatabaseTestCase
         $this->assertSame([$this->fernanda], $this->orderedIds('totalReviews', 'desc', 2, 2));
     }
 
+    public function testPageOutOfRangeFallsBackToTheFirstPageAndTheDefaultPageSize()
+    {
+        foreach ([['abc', 1], [['x'], 1], [0, 1], [-3, 1]] as $case) {
+            list($page, $expectedPage) = $case;
+            $reviewers = $this->dao->getReviewersPage($this->contextId, new DBResultRange(2, $page), RCRReviewersFilter::fromValues(null, null));
+            $this->assertSame($expectedPage, $reviewers->getPage());
+            $this->assertCount(2, $reviewers->toArray());
+        }
+
+        foreach (['abc' => 3, -1 => 3, 0 => 3, 100000 => 3, 2 => 2] as $count => $expectedCount) {
+            $reviewers = $this->dao->getReviewersPage($this->contextId, new DBResultRange($count, 1), RCRReviewersFilter::fromValues(null, null));
+            $this->assertCount($expectedCount, $reviewers->toArray());
+        }
+    }
+
     public function testPageCarriesTheTotalsOfEachReviewer()
     {
         $reviewers = $this->dao->getReviewersPage($this->contextId, new DBResultRange(10, 1), RCRReviewersFilter::fromValues(null, null));

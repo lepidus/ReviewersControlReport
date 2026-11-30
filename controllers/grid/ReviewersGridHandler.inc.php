@@ -211,8 +211,13 @@ class ReviewersGridHandler extends GridHandler
 
     public function initFeatures($request, $args)
     {
-        import('lib.pkp.classes.controllers.grid.feature.PagingFeature');
-        return array(new PagingFeature());
+        import('plugins.generic.reviewersControlReport.controllers.grid.ReviewersGridPagingFeature');
+        return array(new ReviewersGridPagingFeature());
+    }
+
+    public function getGridRangeInfo($request, $rangeName, $contextData = null)
+    {
+        return (new ReviewersControlReportDAO())->boundRange(parent::getGridRangeInfo($request, $rangeName, $contextData));
     }
 
     private function getContextId()

@@ -17,6 +17,9 @@ use Illuminate\Support\Collection;
 class ReviewersControlReportDAO extends DAO
 {
     use RCRSubmissionUrl;
+
+    public const DEFAULT_REVIEWERS_PER_PAGE = 25;
+    public const MAX_REVIEWERS_PER_PAGE = 100;
     private const COMPLETED_REVIEWS_OF_CONTEXT = 's.context_id = ?
         AND ra.date_completed IS NOT NULL
         AND ra.declined = 0
@@ -58,8 +61,10 @@ class ReviewersControlReportDAO extends DAO
         }
         $totalCount = (clone $query)->count();
 
+        $this->boundRange($dbResultRange);
         $count = $dbResultRange->getCount();
-        $offset = $dbResultRange->getOffset() + max(0, ($dbResultRange->getPage() - 1) * $count);
+        $page = $dbResultRange->getPage();
+        $offset = max(0, (int) $dbResultRange->getOffset()) + ($page - 1) * $count;
         $rows = $this->orderReviewers($query, $contextId, $filter)
             ->limit($count)
             ->offset($offset)
@@ -79,9 +84,25 @@ class ReviewersControlReportDAO extends DAO
         return new VirtualArrayIterator(
             $reviewers,
             $totalCount,
-            $dbResultRange->getPage(),
+            $page,
             $count
         );
+    }
+
+    public function boundRange(DBResultRange $dbResultRange): DBResultRange
+    {
+        $dbResultRange->setCount(min(
+            self::MAX_REVIEWERS_PER_PAGE,
+            $this->positiveNumber($dbResultRange->getCount(), self::DEFAULT_REVIEWERS_PER_PAGE)
+        ));
+        $dbResultRange->setPage($this->positiveNumber($dbResultRange->getPage(), 1));
+
+        return $dbResultRange;
+    }
+
+    private function positiveNumber($value, int $default): int
+    {
+        return is_numeric($value) && (int) $value >= 1 ? (int) $value : $default;
     }
 
     private function reviewersOfContext(int $contextId): Builder
