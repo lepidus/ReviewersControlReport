@@ -61,6 +61,18 @@ class ReviewersGridHandlerTest extends PKPTestCase
             $gridHandler->getFilterSelectionData($request)
         );
     }
+
+    public function testGridKeepsListingTheReviewersWithoutCompletedReviewsWhenThePagingSendsTheFilterBack()
+    {
+        $request = $this->createMock(PKPRequest::class);
+        $request->method('getUserVar')->willReturnMap([
+            ['withCompletedReviewsOnly', 'false'],
+        ]);
+
+        $gridHandler = new ReviewersGridHandler();
+
+        $this->assertFalse($gridHandler->getFilterSelectionData($request)['withCompletedReviewsOnly']);
+    }
 }
 
 class ReviewersGridHandlerWithTemplatesOfItsOwn extends ReviewersGridHandler
