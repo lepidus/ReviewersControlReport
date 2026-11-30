@@ -10,7 +10,7 @@
 	$(function() {ldelim}
 		var $form = $('#reviewersGridFilter');
 		var $headers = $form.closest('.pkp_controllers_grid').find('thead').first().find('th');
-		var currentOrder = {$filterSelectionData|json_encode};
+		var currentOrder = {$filterData.filterSelectionJson};
 
 		$form.pkpHandler('$.pkp.controllers.form.ClientFormHandler', {ldelim} trackFormChanges: false {rdelim});
 

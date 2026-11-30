@@ -13,9 +13,20 @@ class GridFilterTemplateTest extends PKPTestCase
 
     public function testFilterTakesTheGridBackToItsFirstPage()
     {
-        $html = $this->renderFilter(['sortableColumns' => [], 'pageParamName' => 'reviewersgridPage']);
+        $html = $this->renderFilter(['sortableColumns' => [], 'pageParamName' => 'reviewersgridPage', 'filterSelectionJson' => '{}']);
 
         $this->assertStringContainsString('<input type="hidden" name="reviewersgridPage" value="1">', $html);
+    }
+
+    public function testScriptOfTheFilterReadsTheSelectionEncodedForIt()
+    {
+        $html = $this->renderFilter([
+            'sortableColumns' => [],
+            'pageParamName' => 'reviewersgridPage',
+            'filterSelectionJson' => '{"search":"\\u003C\\/script\\u003E"}',
+        ]);
+
+        $this->assertStringContainsString('var currentOrder = {"search":"\\u003C\\/script\\u003E"};', $html);
     }
 
     private function renderFilter(array $filterData): string
