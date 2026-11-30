@@ -343,8 +343,9 @@ class ReviewersControlReportDAO extends DAO
             'SELECT DISTINCT sa.submission_id
                 FROM stage_assignments sa
                 JOIN submissions s ON s.submission_id = sa.submission_id
-                WHERE s.context_id = ? AND sa.user_id = ?',
-            [$contextId, $userId]
+                JOIN user_groups ug ON ug.user_group_id = sa.user_group_id
+                WHERE s.context_id = ? AND sa.user_id = ? AND ug.role_id IN (?, ?, ?)',
+            [$contextId, $userId, Role::ROLE_ID_MANAGER, Role::ROLE_ID_SUB_EDITOR, Role::ROLE_ID_ASSISTANT]
         );
 
         $submissionIds = [];
