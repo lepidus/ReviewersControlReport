@@ -104,13 +104,20 @@ describe('Reviewers Control Report - Report generation', function() {
 	});
 
 	it('Loads the reviews of a reviewer once, when the row is first expanded', function() {
-		cy.server();
-		cy.route('GET', '**/reviewers-grid/fetch-reviews*').as('reviews');
+		let reviewRequests = 0;
 		cy.contains('#reviewersReportGridContainer tr.gridRow', 'Paul Hudson').as('reviewerRow');
+		cy.window().then((win) => {
+			const get = win.$.get;
+			cy.stub(win.$, 'get').callsFake(function(url) {
+				if (url.indexOf('reviewers-grid/fetch-reviews') !== -1) {
+					reviewRequests++;
+				}
+				return get.apply(this, arguments);
+			});
+		});
 		cy.get('.reviewersControlReport__review').should('not.exist');
 
 		cy.get('@reviewerRow').within(() => cy.get('a.show_extras, a.hide_extras').click());
-		cy.wait('@reviews');
 		cy.contains('.reviewersControlReport__review', 'Developing efficacy beliefs').should('be.visible');
 
 		cy.get('@reviewerRow').within(() => cy.get('a.show_extras, a.hide_extras').click());
@@ -118,40 +125,50 @@ describe('Reviewers Control Report - Report generation', function() {
 
 		cy.get('@reviewerRow').within(() => cy.get('a.show_extras, a.hide_extras').click());
 		cy.contains('.reviewersControlReport__review', 'Developing efficacy beliefs').should('be.visible');
-		cy.get('@reviews.all').should('have.length', 1);
+		cy.then(() => expect(reviewRequests).to.equal(1));
 	});
 
 	it('Shows that the reviews of a reviewer are loading', function() {
-		cy.server();
-		cy.route({
-			method: 'GET',
-			url: '**/reviewers-grid/fetch-reviews*',
-			delay: 1000,
-			response: {status: true, content: '<tr class="reviewersControlReport__review"><td>Central do Brasil</td></tr>'}
-		}).as('reviews');
+		let pendingReviews;
 		cy.contains('#reviewersReportGridContainer tr.gridRow', 'Paul Hudson').as('reviewerRow');
+		cy.window().then((win) => {
+			const get = win.$.get;
+			pendingReviews = win.$.Deferred();
+			cy.stub(win.$, 'get').callsFake(function(url) {
+				if (url.indexOf('reviewers-grid/fetch-reviews') !== -1) {
+					return pendingReviews.promise();
+				}
+				return get.apply(this, arguments);
+			});
+		});
 
 		cy.get('@reviewerRow').within(() => cy.get('a.show_extras').click());
 		cy.contains('.reviewersControlReport__reviewsStatus', 'Loading').should('be.visible');
-		cy.wait('@reviews');
+		cy.then(() => pendingReviews.resolve({status: true, content: '<tr class="reviewersControlReport__review"><td>Central do Brasil</td></tr>'}));
 		cy.contains('.reviewersControlReport__review', 'Central do Brasil').should('be.visible');
 		cy.get('.reviewersControlReport__reviewsStatus').should('not.exist');
 	});
 
 	it('Offers to load the reviews of a reviewer again when they fail to load', function() {
-		cy.server();
-		cy.route({method: 'GET', url: '**/reviewers-grid/fetch-reviews*', status: 500, response: ''}).as('failedReviews');
+		let failsToLoad = true;
 		cy.contains('#reviewersReportGridContainer tr.gridRow', 'Paul Hudson').as('reviewerRow');
+		cy.window().then((win) => {
+			const get = win.$.get;
+			cy.stub(win.$, 'get').callsFake(function(url) {
+				if (failsToLoad && url.indexOf('reviewers-grid/fetch-reviews') !== -1) {
+					failsToLoad = false;
+					return win.$.Deferred().reject().promise();
+				}
+				return get.apply(this, arguments);
+			});
+		});
 
 		cy.get('@reviewerRow').within(() => cy.get('a.show_extras').click());
-		cy.wait('@failedReviews');
 		cy.contains('.reviewersControlReport__reviewsStatus', 'The reviews could not be loaded').should('be.visible');
 
-		cy.route('GET', '**/reviewers-grid/fetch-reviews*').as('reviews');
 		cy.get('@reviewerRow').within(() => cy.get('a.hide_extras').click());
 		cy.get('.reviewersControlReport__reviewsStatus').should('not.be.visible');
 		cy.get('@reviewerRow').within(() => cy.get('a.show_extras').click());
-		cy.wait('@reviews');
 		cy.contains('.reviewersControlReport__review', 'Developing efficacy beliefs').should('be.visible');
 		cy.get('.reviewersControlReport__reviewsStatus').should('not.exist');
 	});
@@ -161,14 +178,15 @@ describe('Reviewers Control Report - Report generation', function() {
 		cy.get('#reviewersReportGridContainer tr.gridRow').should('have.length', 1).and('contain', 'Paul Hudson');
 
 		cy.get('#reviewersGridFilter input[name="search"]').clear().type('mailinator{enter}');
+		cy.get('#reviewersReportGridContainer tr.gridRow').should('have.length', 4);
 		cy.contains('#reviewersReportGridContainer th button', 'Completed Reviews').click();
 		cy.contains('#reviewersReportGridContainer th', 'Completed Reviews').should('have.attr', 'aria-sort', 'descending');
-		cy.get('#reviewersReportGridContainer tr.gridRow').first().find('td').last().invoke('text').invoke('trim').should('equal', '2');
+		cy.get('#reviewersReportGridContainer tr.gridRow:first td:last').invoke('text').invoke('trim').should('equal', '2');
 		cy.get('#reviewersGridFilter input[name="search"]').should('have.value', 'mailinator');
 
 		cy.contains('#reviewersReportGridContainer th button', 'Completed Reviews').click();
 		cy.contains('#reviewersReportGridContainer th', 'Completed Reviews').should('have.attr', 'aria-sort', 'ascending');
-		cy.get('#reviewersReportGridContainer tr.gridRow').first().find('td').last().invoke('text').invoke('trim').should('equal', '1');
+		cy.get('#reviewersReportGridContainer tr.gridRow:first td:last').invoke('text').invoke('trim').should('equal', '1');
 
 		cy.contains('#reviewersGridFilter button', 'Clear search').click();
 		cy.get('#reviewersGridFilter input[name="search"]').should('have.value', '');
@@ -177,7 +195,7 @@ describe('Reviewers Control Report - Report generation', function() {
 
 	it('Hides the reviewers without completed reviews on request', function() {
 		cy.get('#reviewersReportGridContainer tr.gridRow').should('have.length', 4);
-		cy.contains('label', 'Hide reviewers without completed reviews').find('input').check();
+		cy.contains('label', 'Hide reviewers without completed reviews').within(() => cy.get('input').check());
 		cy.get('#reviewersReportGridContainer tr.gridRow').should('have.length', 4).and('contain', 'Paul Hudson');
 		cy.get('#reviewersGridFilter input[name="withCompletedReviewsOnly"]').should('be.checked');
 	});
