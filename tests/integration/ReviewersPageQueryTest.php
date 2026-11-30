@@ -61,6 +61,14 @@ class ReviewersPageQueryTest extends ReviewersControlReportTestCase
         return $reviewerId;
     }
 
+    private function setUserSetting(int $userId, string $settingName, string $locale, string $value): void
+    {
+        DB::table('user_settings')->updateOrInsert(
+            ['user_id' => $userId, 'setting_name' => $settingName, 'locale' => $locale],
+            ['setting_value' => $value]
+        );
+    }
+
     private function orderedIds(?string $orderBy, ?string $direction, int $count = 10, int $page = 1, ?string $search = null): array
     {
         $reviewers = $this->dao->getReviewersPage(
@@ -91,6 +99,14 @@ class ReviewersPageQueryTest extends ReviewersControlReportTestCase
             [$fernandaAbreu, $this->fernanda, $fernandaTorres, $this->marieta, $this->selton],
             $this->orderedIds(null, null)
         );
+    }
+
+    public function testReviewersAreOrderedByTheirPreferredPublicNameWhenTheyHaveOne()
+    {
+        $this->setUserSetting($this->selton, 'preferredPublicName', $this->locale, 'Benedito Ruy Barbosa');
+
+        $this->assertSame([$this->selton, $this->fernanda, $this->marieta], $this->orderedIds(null, null));
+        $this->assertSame([$this->marieta, $this->fernanda, $this->selton], $this->orderedIds('fullName', 'desc'));
     }
 
     public function testReviewersAreOrderedByEmail()

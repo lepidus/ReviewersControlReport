@@ -128,11 +128,32 @@ class ReviewersControlReportDAO
         }
 
         $nameDirection = $filter->getOrderBy() === RCRReviewersFilter::ORDER_BY_NAME ? $direction : RCRReviewersFilter::DIRECTION_ASC;
-        foreach (['givenName', 'familyName'] as $nameSetting) {
-            $query->orderByRaw($this->localizedUserSetting($query, $nameSetting) . " {$nameDirection}");
-        }
+        $query->orderByRaw($this->shownName($query) . " {$nameDirection}");
 
         return $query->orderBy('u.user_id');
+    }
+
+    private function shownName(Builder $query): string
+    {
+        $locale = Locale::getLocale();
+        $siteLocale = Application::get()->getRequest()->getSite()->getPrimaryLocale();
+        $preferredPublicName = $this->userSettingIn($query, 'preferredPublicName', $locale);
+        $givenName = $this->userSettingIn($query, 'givenName', $locale);
+        $fullName = $this->joinedName($givenName, $this->userSettingIn($query, 'familyName', $locale));
+        if ($siteLocale !== $locale) {
+            $siteFullName = $this->joinedName(
+                $this->userSettingIn($query, 'givenName', $siteLocale),
+                $this->userSettingIn($query, 'familyName', $siteLocale)
+            );
+            $fullName = "CASE WHEN {$givenName} IS NULL THEN {$siteFullName} ELSE {$fullName} END";
+        }
+
+        return "COALESCE({$preferredPublicName}, {$fullName})";
+    }
+
+    private function joinedName(string $givenName, string $familyName): string
+    {
+        return "TRIM(CONCAT(COALESCE({$givenName}, ''), ' ', COALESCE({$familyName}, '')))";
     }
 
     private function localizedUserSetting(Builder $query, string $settingName): string
@@ -151,6 +172,19 @@ class ReviewersControlReportDAO
         }
 
         return 'COALESCE(' . implode(', ', $values) . ", '')";
+    }
+
+    private function userSettingIn(Builder $query, string $settingName, string $locale): string
+    {
+        $alias = 'us_' . $settingName . '_' . preg_replace('/\W/', '_', $locale);
+        $query->leftJoin(
+            "user_settings AS {$alias}",
+            fn ($join) => $join->on("{$alias}.user_id", '=', 'u.user_id')
+                ->where("{$alias}.setting_name", '=', $settingName)
+                ->where("{$alias}.locale", '=', $locale)
+        );
+
+        return "NULLIF({$alias}.setting_value, '')";
     }
 
     private function totalsOfContext(int $contextId): Builder
