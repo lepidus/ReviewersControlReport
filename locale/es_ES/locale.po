@@ -122,6 +122,9 @@ msgstr "Promedio de calidad: la media de las calificaciones de 1 (muy deficiente
 msgid "plugins.reports.reviewersControlReport.reviewsNotLoaded"
 msgstr "No se pudieron cargar las revisiones. Contraiga y expanda la fila para intentarlo de nuevo."
 
+msgid "plugins.reports.reviewersControlReport.showReviews"
+msgstr "Mostrar u ocultar las revisiones completadas de {$name}"
+
 msgid "plugins.reports.reviewersControlReport.searchReviewers"
 msgstr "Buscar por nombre o correo electrónico"
 

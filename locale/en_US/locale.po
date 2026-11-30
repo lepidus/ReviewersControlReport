@@ -121,6 +121,9 @@ msgstr "Quality average: the mean of the ratings from 1 (very poor) to 5 (very g
 msgid "plugins.reports.reviewersControlReport.reviewsNotLoaded"
 msgstr "The reviews could not be loaded. Collapse and expand the row to try again."
 
+msgid "plugins.reports.reviewersControlReport.showReviews"
+msgstr "Show or hide the completed reviews of {$name}"
+
 msgid "plugins.reports.reviewersControlReport.searchReviewers"
 msgstr "Search by name or email"
 
