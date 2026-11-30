@@ -103,7 +103,7 @@ class ReviewersGridHandler extends GridHandler
             $this->stringOrNull($request->getUserVar('orderBy')),
             $this->stringOrNull($request->getUserVar('orderDirection')),
             $this->stringOrNull($request->getUserVar('search')),
-            (bool) $request->getUserVar('withCompletedReviewsOnly')
+            filter_var($request->getUserVar('withCompletedReviewsOnly'), FILTER_VALIDATE_BOOLEAN)
         )->toArray();
     }
 

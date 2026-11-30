@@ -49,6 +49,18 @@ class ReviewersGridHandlerTest extends ReviewersControlReportTestCase
         );
     }
 
+    public function testGridKeepsListingTheReviewersWithoutCompletedReviewsWhenThePagingSendsTheFilterBack()
+    {
+        $request = $this->createMock(PKPRequest::class);
+        $request->method('getUserVar')->willReturnMap([
+            ['withCompletedReviewsOnly', 'false'],
+        ]);
+
+        $gridHandler = new ReviewersGridHandler($this->createStub(ReviewersControlReportPlugin::class));
+
+        $this->assertFalse($gridHandler->getFilterSelectionData($request)['withCompletedReviewsOnly']);
+    }
+
     private function createInitializedGridHandler(): ReviewersGridHandler
     {
         $context = $this->createMock(Journal::class);
