@@ -24,6 +24,26 @@ class ReviewersGridHandlerTest extends PKPTestCase
         $this->assertEmpty($gridHandler->getActions(GRID_ACTION_POSITION_ABOVE));
     }
 
+    public function testGridSharesItsWidthAmongTheColumnsAndAlignsTheTotalsToTheRight()
+    {
+        $context = $this->createMock(Journal::class);
+        $context->method('getId')->willReturn(1);
+        $request = $this->createMock(PKPRequest::class);
+        $request->method('getContext')->willReturn($context);
+        $request->method('getRouter')->willReturn($this->createMock(PKPComponentRouter::class));
+        $gridHandler = new ReviewersGridHandlerWithTemplatesOfItsOwn();
+        $gridHandler->initialize($request);
+        $columns = $gridHandler->getColumns();
+
+        $widths = array_map(function ($column) {
+            return $column->getFlag('width');
+        }, $columns);
+        $this->assertSame(100, array_sum($widths));
+        $this->assertSame(COLUMN_ALIGNMENT_RIGHT, $columns['score']->getFlag('alignment'));
+        $this->assertSame(COLUMN_ALIGNMENT_RIGHT, $columns['totalReviews']->getFlag('alignment'));
+        $this->assertFalse($columns['fullName']->hasFlag('alignment'));
+    }
+
     public function testGridReadsTheChosenOrderFromTheRequest()
     {
         $request = $this->createMock(PKPRequest::class);

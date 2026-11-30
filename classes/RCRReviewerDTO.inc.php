@@ -1,12 +1,9 @@
 <?php
 
 import('lib.pkp.classes.linkAction.request.AjaxModal');
-import('plugins.generic.reviewersControlReport.classes.traits.RCRStringLength');
 
 class RCRReviewerDTO extends DataObject
 {
-    use RCRStringLength;
-
     private $id;
     private $fullName;
     private $email;
@@ -19,10 +16,10 @@ class RCRReviewerDTO extends DataObject
     {
         $this->id = (int) $id;
         $this->setData('id', $id);
-        $this->fullName = $this->formatStringLength($fullName, 16);
-        $this->email = $this->formatStringLength($email, 25);
-        $this->affiliation = $this->formatStringLength((string)$affiliation);
-        $this->interests = $this->formatStringLength($interests);
+        $this->fullName = $fullName;
+        $this->email = $email;
+        $this->affiliation = (string) $affiliation;
+        $this->interests = $interests;
         $this->qualityAverage = $qualityAverage;
         $this->totalReviewedSubmissions = $totalReviewedSubmissions;
     }

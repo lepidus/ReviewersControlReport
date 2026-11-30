@@ -51,13 +51,14 @@ class ReviewersGridHandler extends GridHandler
 
         $cellProvider = new ReviewersGridCellProvider();
 
+        $alignRight = ['alignment' => COLUMN_ALIGNMENT_RIGHT];
         $columnsInfo = [
-            1 => ['id' => 'fullName', 'title' => 'plugins.reports.reviewersControlReport.field.fullName', 'template' => null],
-            2 => ['id' => 'email', 'title' => 'plugins.reports.reviewersControlReport.field.email', 'template' => null],
-            3 => ['id' => 'affiliation', 'title' => 'plugins.reports.reviewersControlReport.field.affiliation', 'template' => null],
-            4 => ['id' => 'interests', 'title' => 'plugins.reports.reviewersControlReport.field.interests', 'template' => null],
-            5 => ['id' => 'score', 'title' => 'plugins.reports.reviewersControlReport.field.qualityAverage', 'template' => null],
-            6 => ['id' => 'totalReviews', 'title' => 'plugins.reports.reviewersControlReport.field.reviewedSubmissionsTotal', 'template' => null]
+            ['id' => 'fullName', 'title' => 'plugins.reports.reviewersControlReport.field.fullName', 'flags' => ['width' => 20]],
+            ['id' => 'email', 'title' => 'plugins.reports.reviewersControlReport.field.email', 'flags' => ['width' => 22]],
+            ['id' => 'affiliation', 'title' => 'plugins.reports.reviewersControlReport.field.affiliation', 'flags' => ['width' => 22]],
+            ['id' => 'interests', 'title' => 'plugins.reports.reviewersControlReport.field.interests', 'flags' => ['width' => 16]],
+            ['id' => 'score', 'title' => 'plugins.reports.reviewersControlReport.field.qualityAverage', 'flags' => ['width' => 10] + $alignRight],
+            ['id' => 'totalReviews', 'title' => 'plugins.reports.reviewersControlReport.field.reviewedSubmissionsTotal', 'flags' => ['width' => 10] + $alignRight],
         ];
 
         foreach ($columnsInfo as $columnInfo) {
@@ -66,8 +67,9 @@ class ReviewersGridHandler extends GridHandler
                     $columnInfo['id'],
                     $columnInfo['title'],
                     null,
-                    $columnInfo['template'],
-                    $cellProvider
+                    null,
+                    $cellProvider,
+                    $columnInfo['flags']
                 )
             );
         }
