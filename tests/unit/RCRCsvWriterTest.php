@@ -42,6 +42,20 @@ class RCRCsvWriterTest extends ReviewersControlReportTestCase
         $this->assertSame(['text \\"quoted"'], str_getcsv($csv, ',', '"', ''));
     }
 
+    public function testTextStaysInOneCellWhenTheSpreadsheetSplitsColumnsBySemicolons()
+    {
+        $stream = fopen('php://memory', 'w+');
+        (new RCRCsvWriter())->writeRow($stream, ['ACME;=1+1;', 'Teatro;@SUM(A1)', 42]);
+        rewind($stream);
+        $csv = rtrim(stream_get_contents($stream), "\n");
+        fclose($stream);
+
+        $this->assertSame(["ACME;'=1+1;", "Teatro;'@SUM(A1)", '42'], str_getcsv($csv, ',', '"', ''));
+        foreach (str_getcsv($csv, ';', '"', '') as $cell) {
+            $this->assertDoesNotMatchRegularExpression('/^[\x00-\x20]*[=+\-@]/', $cell);
+        }
+    }
+
     public function testUserControlledTextFromBothReportTypesIsNeutralized()
     {
         $review = new RCRCompletedReview(
