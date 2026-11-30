@@ -185,4 +185,25 @@ class ReviewersPageQueryTest extends DatabaseTestCase
             RCRReviewersFilter::fromValues(null, null, 'zeta')
         )->getCount());
     }
+
+    public function testReviewersWithoutCompletedReviewsCanBeLeftOut()
+    {
+        $withoutReviews = $this->createReviewer('fernanda.torres', 'Fernanda', 'Torres', 'torres@example.test', '');
+        $this->createCompletedReview($this->submissionId, $withoutReviews, null);
+
+        $this->assertContains($withoutReviews, $this->orderedIds(null, null));
+
+        $reviewers = $this->dao->getReviewersPage(
+            $this->contextId,
+            new DBResultRange(10, 1),
+            RCRReviewersFilter::fromValues(null, null, null, true)
+        );
+        $this->assertSame(3, $reviewers->getCount());
+        $this->assertSame(
+            [$this->fernanda, $this->marieta, $this->selton],
+            array_map(function ($reviewer) {
+                return $reviewer->getId();
+            }, array_values($reviewers->toArray()))
+        );
+    }
 }

@@ -122,5 +122,8 @@ msgstr "Buscar por nome ou e-mail"
 msgid "plugins.reports.reviewersControlReport.clearSearch"
 msgstr "Limpar busca"
 
+msgid "plugins.reports.reviewersControlReport.withCompletedReviewsOnly"
+msgstr "Ocultar avaliadores sem avaliações concluídas"
+
 msgid "plugins.reports.reviewersControlReport.field.reviewerName"
 msgstr "Avaliador"

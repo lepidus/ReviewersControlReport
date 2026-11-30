@@ -51,12 +51,13 @@ class ReviewersGridHandlerTest extends PKPTestCase
             ['orderBy', 'totalReviews'],
             ['orderDirection', 'asc'],
             ['search', 'salles'],
+            ['withCompletedReviewsOnly', '1'],
         ]);
 
         $gridHandler = new ReviewersGridHandler();
 
         $this->assertSame(
-            ['orderBy' => 'totalReviews', 'orderDirection' => 'asc', 'search' => 'salles'],
+            ['orderBy' => 'totalReviews', 'orderDirection' => 'asc', 'search' => 'salles', 'withCompletedReviewsOnly' => true],
             $gridHandler->getFilterSelectionData($request)
         );
     }
