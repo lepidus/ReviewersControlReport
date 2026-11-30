@@ -113,6 +113,12 @@ msgstr "Revisores"
 msgid "plugins.reports.reviewersControlReport.reviewersList.description"
 msgstr "Los revisores de esta revista y las revisiones que han completado."
 
+msgid "plugins.reports.reviewersControlReport.notRated"
+msgstr "Sin calificación"
+
+msgid "plugins.reports.reviewersControlReport.qualityAverage.description"
+msgstr "Promedio de calidad: la media de las calificaciones de 1 (muy deficiente) a 5 (muy buena) que los editores dieron a las revisiones completadas. Las revisiones sin calificación no se cuentan."
+
 msgid "plugins.reports.reviewersControlReport.reviewsNotLoaded"
 msgstr "No se pudieron cargar las revisiones. Contraiga y expanda la fila para intentarlo de nuevo."
 

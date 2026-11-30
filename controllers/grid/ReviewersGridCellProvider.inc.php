@@ -19,7 +19,7 @@ class ReviewersGridCellProvider extends GridCellProvider
             case 'interests':
                 return array('label' => $reviewer->getInterests());
             case 'score':
-                return array('label' => $reviewer->getQualityAverage());
+                return ['label' => $reviewer->getQualityAverage() ?: __('plugins.reports.reviewersControlReport.notRated')];
             case 'totalReviews':
                 return array('label' => $reviewer->getTotalReviewedSubmissions());
             default:
