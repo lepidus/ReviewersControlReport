@@ -136,11 +136,44 @@ class ReviewersControlReportDAO extends DAO
         }
 
         $nameDirection = $filter->getOrderBy() === RCRReviewersFilter::ORDER_BY_NAME ? $direction : RCRReviewersFilter::DIRECTION_ASC;
-        foreach ([IDENTITY_SETTING_GIVENNAME, IDENTITY_SETTING_FAMILYNAME] as $nameSetting) {
-            $query->orderByRaw($this->localizedUserSetting($query, $nameSetting) . " {$nameDirection}");
-        }
+        $query->orderByRaw($this->shownName($query) . " {$nameDirection}");
 
         return $query->orderBy('u.user_id');
+    }
+
+    private function shownName(Builder $query): string
+    {
+        $locale = AppLocale::getLocale();
+        $siteLocale = Application::get()->getRequest()->getSite()->getPrimaryLocale();
+        $preferredPublicName = $this->userSettingIn($query, 'preferredPublicName', $locale);
+        $givenName = $this->userSettingIn($query, IDENTITY_SETTING_GIVENNAME, $locale);
+        $fullName = $this->joinedName($givenName, $this->userSettingIn($query, IDENTITY_SETTING_FAMILYNAME, $locale));
+        if ($siteLocale !== $locale) {
+            $siteFullName = $this->joinedName(
+                $this->userSettingIn($query, IDENTITY_SETTING_GIVENNAME, $siteLocale),
+                $this->userSettingIn($query, IDENTITY_SETTING_FAMILYNAME, $siteLocale)
+            );
+            $fullName = "CASE WHEN {$givenName} IS NULL THEN {$siteFullName} ELSE {$fullName} END";
+        }
+
+        return "COALESCE({$preferredPublicName}, {$fullName})";
+    }
+
+    private function joinedName(string $givenName, string $familyName): string
+    {
+        return "TRIM(CONCAT(COALESCE({$givenName}, ''), ' ', COALESCE({$familyName}, '')))";
+    }
+
+    private function userSettingIn(Builder $query, string $settingName, string $locale): string
+    {
+        $alias = 'us_' . $settingName . '_' . preg_replace('/\W/', '_', $locale);
+        $query->leftJoin("user_settings AS {$alias}", function ($join) use ($alias, $settingName, $locale) {
+            $join->on("{$alias}.user_id", '=', 'u.user_id')
+                ->where("{$alias}.setting_name", '=', $settingName)
+                ->where("{$alias}.locale", '=', $locale);
+        });
+
+        return "NULLIF({$alias}.setting_value, '')";
     }
 
     private function localizedUserSetting(Builder $query, string $settingName): string
