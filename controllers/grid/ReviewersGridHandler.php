@@ -10,7 +10,6 @@ use APP\plugins\generic\reviewersControlReport\ReviewersControlReportPlugin;
 use APP\template\TemplateManager;
 use PKP\controllers\grid\GridColumn;
 use PKP\controllers\grid\GridHandler;
-use PKP\controllers\grid\feature\PagingFeature;
 use PKP\core\JSONMessage;
 use PKP\security\authorization\ContextAccessPolicy;
 use PKP\security\Role;
@@ -218,7 +217,12 @@ class ReviewersGridHandler extends GridHandler
 
     public function initFeatures($request, $args)
     {
-        return [new PagingFeature()];
+        return [new ReviewersGridPagingFeature()];
+    }
+
+    public function getGridRangeInfo($request, $rangeName, $contextData = null)
+    {
+        return (new ReviewersControlReportDAO())->boundRange(parent::getGridRangeInfo($request, $rangeName, $contextData));
     }
 
     private function getContextId()

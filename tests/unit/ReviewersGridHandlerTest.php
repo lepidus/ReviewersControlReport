@@ -61,13 +61,45 @@ class ReviewersGridHandlerTest extends ReviewersControlReportTestCase
         $this->assertFalse($gridHandler->getFilterSelectionData($request)['withCompletedReviewsOnly']);
     }
 
-    private function createInitializedGridHandler(): ReviewersGridHandler
+    public function testGridKeepsItsPagesWithinValidNumbersAndAHundredReviewers()
+    {
+        $cases = [
+            [['abc', 'abc'], 1, 25],
+            [[['x'], '-1'], 1, 25],
+            [['0', '0'], 1, 25],
+            [['3', '100000'], 3, 100],
+            [['2', '10'], 2, 10],
+        ];
+        foreach ($cases as [[$page, $itemsPerPage], $expectedPage, $expectedCount]) {
+            $request = $this->createGridRequest(fn (string $name) => match (true) {
+                str_ends_with($name, 'ItemsPerPage') => $itemsPerPage,
+                str_ends_with($name, 'Page') => $page,
+                default => null,
+            });
+            $gridHandler = $this->createInitializedGridHandler($request);
+
+            $rangeInfo = $gridHandler->getGridRangeInfo($request, $gridHandler->getId());
+
+            $this->assertSame($expectedPage, $rangeInfo->getPage());
+            $this->assertSame($expectedCount, $rangeInfo->getCount());
+        }
+    }
+
+    private function createGridRequest(?callable $userVars = null): PKPRequest
     {
         $context = $this->createMock(Journal::class);
         $context->method('getId')->willReturn(1);
         $request = $this->createMock(PKPRequest::class);
         $request->method('getContext')->willReturn($context);
         $request->method('getRouter')->willReturn($this->createMock(PKPComponentRouter::class));
+        $request->method('getUserVar')->willReturnCallback($userVars ?? fn () => null);
+
+        return $request;
+    }
+
+    private function createInitializedGridHandler(?PKPRequest $request = null): ReviewersGridHandler
+    {
+        $request ??= $this->createGridRequest();
 
         $plugin = $this->createStub(ReviewersControlReportPlugin::class);
         $plugin->method('getTemplateResource')->willReturnArgument(0);
