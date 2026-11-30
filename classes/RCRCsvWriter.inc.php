@@ -25,7 +25,11 @@ class RCRCsvWriter
     public function neutralizeFormulas(array $row): array
     {
         return array_map(function ($cell) {
-            if (is_string($cell) && preg_match('/^(?:[\x00-\x20]*[=+\-@]|[\t\r\n])/', $cell)) {
+            if (!is_string($cell)) {
+                return $cell;
+            }
+            $cell = preg_replace('/;(?=[\x00-\x20]*[=+\-@])/', ";'", $cell);
+            if (preg_match('/^(?:[\x00-\x20]*[=+\-@]|[\t\r\n])/', $cell)) {
                 return "'" . $cell;
             }
 
