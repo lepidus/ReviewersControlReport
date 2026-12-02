@@ -76,6 +76,22 @@ class RCRReviewersFilterTest extends PKPTestCase
         $this->assertSame([], RCRReviewersFilter::fromValues(null, null, '   ')->getSearchWords());
     }
 
+    public function testSearchIsCutToAHundredCharacters()
+    {
+        $search = RCRReviewersFilter::fromValues(null, null, str_repeat('ã', 150))->getSearch();
+
+        $this->assertSame(str_repeat('ã', 100), $search);
+    }
+
+    public function testSearchUsesOnlyItsFirstTenWords()
+    {
+        $words = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'];
+
+        $searchWords = RCRReviewersFilter::fromValues(null, null, implode(' ', $words))->getSearchWords();
+
+        $this->assertSame(array_slice($words, 0, 10), $searchWords);
+    }
+
     public function testFilterGivenToTheScriptOfThePageCannotOpenOrCloseHtml()
     {
         $json = RCRReviewersFilter::fromValues(null, null, '</script><!--<script>"\'&')->toScriptJson();
