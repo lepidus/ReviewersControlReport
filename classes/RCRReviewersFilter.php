@@ -13,6 +13,9 @@ class RCRReviewersFilter
     public const DIRECTION_ASC = 'asc';
     public const DIRECTION_DESC = 'desc';
 
+    private const MAX_SEARCH_LENGTH = 100;
+    private const MAX_SEARCH_WORDS = 10;
+
     private const SORTABLE_COLUMNS = [
         self::ORDER_BY_NAME => self::DIRECTION_ASC,
         self::ORDER_BY_EMAIL => self::DIRECTION_ASC,
@@ -36,7 +39,7 @@ class RCRReviewersFilter
 
     public static function fromValues(?string $orderBy, ?string $direction, ?string $search = null, bool $withCompletedReviewsOnly = false): self
     {
-        $search = trim((string) $search);
+        $search = mb_substr(trim((string) $search), 0, self::MAX_SEARCH_LENGTH);
         if (!isset(self::SORTABLE_COLUMNS[$orderBy])) {
             return new self(self::ORDER_BY_NAME, self::SORTABLE_COLUMNS[self::ORDER_BY_NAME], $search, $withCompletedReviewsOnly);
         }
@@ -69,7 +72,7 @@ class RCRReviewersFilter
 
     public function getSearchWords(): array
     {
-        return preg_split('/\s+/u', $this->search, -1, PREG_SPLIT_NO_EMPTY);
+        return array_slice(preg_split('/\s+/u', $this->search, -1, PREG_SPLIT_NO_EMPTY), 0, self::MAX_SEARCH_WORDS);
     }
 
     public function isWithCompletedReviewsOnly(): bool
