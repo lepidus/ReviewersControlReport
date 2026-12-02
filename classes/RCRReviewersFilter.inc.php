@@ -37,7 +37,7 @@ class RCRReviewersFilter
 
     public static function fromValues(?string $orderBy, ?string $direction, ?string $search = null, bool $withCompletedReviewsOnly = false): self
     {
-        $search = mb_substr(trim((string) $search), 0, self::MAX_SEARCH_LENGTH);
+        $search = self::usableSearch($search);
         if (!isset(self::SORTABLE_COLUMNS[$orderBy])) {
             return new self(self::ORDER_BY_NAME, self::SORTABLE_COLUMNS[self::ORDER_BY_NAME], $search, $withCompletedReviewsOnly);
         }
@@ -46,6 +46,16 @@ class RCRReviewersFilter
         $direction = $isKnownDirection ? $direction : self::SORTABLE_COLUMNS[$orderBy];
 
         return new self($orderBy, $direction, $search, $withCompletedReviewsOnly);
+    }
+
+    private static function usableSearch(?string $search): string
+    {
+        $search = (string) $search;
+        if (!mb_check_encoding($search, 'UTF-8')) {
+            return '';
+        }
+
+        return mb_substr(trim($search), 0, self::MAX_SEARCH_LENGTH);
     }
 
     public static function getSortableColumns(): array

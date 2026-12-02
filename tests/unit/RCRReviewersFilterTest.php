@@ -92,6 +92,14 @@ class RCRReviewersFilterTest extends PKPTestCase
         $this->assertSame(array_slice($words, 0, 10), $searchWords);
     }
 
+    public function testSearchThatIsNotValidUtf8IsIgnored()
+    {
+        $filter = RCRReviewersFilter::fromValues(null, null, "walter \xFF\xFE");
+
+        $this->assertSame('', $filter->getSearch());
+        $this->assertSame([], $filter->getSearchWords());
+    }
+
     public function testFilterGivenToTheScriptOfThePageCannotOpenOrCloseHtml()
     {
         $json = RCRReviewersFilter::fromValues(null, null, '</script><!--<script>"\'&')->toScriptJson();
