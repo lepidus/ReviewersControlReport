@@ -357,7 +357,6 @@ class ReviewersControlReportDAO
                 'ra.date_completed',
                 'ra.recommendation',
                 'ra.quality',
-                's.stage_id as submission_stage_id',
                 'ra.review_id',
             ])
             ->orderBy('ra.date_completed')
@@ -387,8 +386,7 @@ class ReviewersControlReportDAO
                 $row->date_due,
                 $row->date_completed,
                 $row->recommendation,
-                $row->quality,
-                $row->submission_stage_id
+                $row->quality
             );
         }
 
