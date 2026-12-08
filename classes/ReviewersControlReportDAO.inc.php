@@ -53,12 +53,7 @@ class ReviewersControlReportDAO extends DAO
         if ($filter === null) {
             $filter = RCRReviewersFilter::fromValues(null, null);
         }
-        $query = $this->searchReviewers($this->reviewersOfContext($contextId), $filter->getSearchWords());
-        if ($filter->isWithCompletedReviewsOnly()) {
-            $query->addWhereExistsQuery(
-                $this->completedReviewsOfContext($contextId)->whereColumn('ra.reviewer_id', 'u.user_id')
-            );
-        }
+        $query = $this->filteredReviewersOfContext($contextId, $filter);
         $totalCount = (clone $query)->count();
 
         $this->boundRange($dbResultRange);
@@ -105,6 +100,18 @@ class ReviewersControlReportDAO extends DAO
         return is_numeric($value) && (int) $value >= 1 ? (int) $value : $default;
     }
 
+    protected function filteredReviewersOfContext(int $contextId, RCRReviewersFilter $filter): Builder
+    {
+        $query = $this->searchReviewers($this->reviewersOfContext($contextId), $filter->getSearchWords());
+        if ($filter->isWithCompletedReviewsOnly()) {
+            $query->addWhereExistsQuery(
+                $this->completedReviewsOfContext($contextId)->whereColumn('ra.reviewer_id', 'u.user_id')
+            );
+        }
+
+        return $query;
+    }
+
     private function reviewersOfContext(int $contextId): Builder
     {
         return Capsule::table('users AS u')
@@ -135,7 +142,7 @@ class ReviewersControlReportDAO extends DAO
         return $query;
     }
 
-    private function orderReviewers(Builder $query, int $contextId, RCRReviewersFilter $filter): Builder
+    protected function orderReviewers(Builder $query, int $contextId, RCRReviewersFilter $filter): Builder
     {
         $direction = $filter->getDirection();
         $query->leftJoinSub($this->totalsOfContext($contextId), 'totals', 'totals.reviewer_id', '=', 'u.user_id');
@@ -209,7 +216,7 @@ class ReviewersControlReportDAO extends DAO
 
     private function userSettingIn(Builder $query, string $settingName, string $locale): string
     {
-        $alias = 'us_' . $settingName . '_' . preg_replace('/\W/', '_', $locale);
+        $alias = strtolower('us_' . $settingName . '_' . preg_replace('/\W/', '_', $locale));
         $query->leftJoin("user_settings AS {$alias}", function ($join) use ($alias, $settingName, $locale) {
             $join->on("{$alias}.user_id", '=', 'u.user_id')
                 ->where("{$alias}.setting_name", '=', $settingName)

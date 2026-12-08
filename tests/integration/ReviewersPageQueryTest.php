@@ -9,6 +9,7 @@ import('plugins.generic.reviewersControlReport.classes.ReviewersControlReportDAO
 require_once __DIR__ . '/../RCRReportFixtures.php';
 
 use Illuminate\Database\Capsule\Manager as Capsule;
+use Illuminate\Database\Query\Builder;
 
 class ReviewersPageQueryTest extends DatabaseTestCase
 {
@@ -167,6 +168,47 @@ class ReviewersPageQueryTest extends DatabaseTestCase
         Registry::set('request', $request);
     }
 
+    public function testEveryOrderOfTheReviewersNamesItsJoinsAsPostgreSQLFindsThem()
+    {
+        $dao = new ReviewersControlReportDAOWithQueries();
+        foreach (array_keys(RCRReviewersFilter::getSortableColumns()) as $orderBy) {
+            $filter = RCRReviewersFilter::fromValues($orderBy, null, 'Fernanda', true);
+            $query = $this->builtOnPostgreSQL(function () use ($dao, $filter) {
+                return $dao->getOrderedReviewersQuery($this->contextId, $filter);
+            });
+
+            $this->assertSame([], $this->joinsPostgreSQLCannotFind($query->toSql()), $orderBy);
+        }
+    }
+
+    private function builtOnPostgreSQL(callable $buildQuery): Builder
+    {
+        $buildQuery();
+        $globalCapsule = new ReflectionProperty(Capsule::class, 'instance');
+        $globalCapsule->setAccessible(true);
+        $mySqlCapsule = $globalCapsule->getValue();
+        $postgreSqlCapsule = new Capsule();
+        $postgreSqlCapsule->addConnection(['driver' => 'pgsql', 'database' => 'ojs', 'username' => 'ojs']);
+        $postgreSqlCapsule->setAsGlobal();
+        try {
+            return $buildQuery();
+        } finally {
+            $globalCapsule->setValue($mySqlCapsule);
+        }
+    }
+
+    private function joinsPostgreSQLCannotFind(string $sql): array
+    {
+        preg_match_all('/\bas "(\w+)"/i', $sql, $quotedAliases);
+        preg_match_all('/\buser_settings\s+(\w+)/i', $sql, $unquotedAliases);
+        $aliases = array_merge($quotedAliases[1], array_map('strtolower', $unquotedAliases[1]));
+        preg_match_all('/(?<!")\b(us_\w+)\./', $sql, $references);
+
+        return array_values(array_unique(array_filter($references[1], function ($reference) use ($aliases) {
+            return !in_array(strtolower($reference), $aliases, true);
+        })));
+    }
+
     public function testReviewersAreOrderedByCompletedReviews()
     {
         $this->assertSame([$this->selton, $this->marieta, $this->fernanda], $this->orderedIds('totalReviews', 'desc'));
@@ -284,5 +326,13 @@ class ReviewersPageQueryTest extends DatabaseTestCase
                 return $reviewer->getId();
             }, array_values($reviewers->toArray()))
         );
+    }
+}
+
+class ReviewersControlReportDAOWithQueries extends ReviewersControlReportDAO
+{
+    public function getOrderedReviewersQuery(int $contextId, RCRReviewersFilter $filter): Builder
+    {
+        return $this->orderReviewers($this->filteredReviewersOfContext($contextId, $filter), $contextId, $filter);
     }
 }
