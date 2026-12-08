@@ -2,6 +2,14 @@
 
 class RCRCsvWriter
 {
+    private const UTF8_BYTE_ORDER_MARK = "\xEF\xBB\xBF";
+
+    /** @param resource $csvFile */
+    public function startFile($csvFile): void
+    {
+        fwrite($csvFile, self::UTF8_BYTE_ORDER_MARK);
+    }
+
     /** @param resource $csvFile */
     public function writeRow($csvFile, array $row): void
     {

@@ -42,6 +42,20 @@ class RCRCsvWriterTest extends PKPTestCase
         $this->assertSame(4.5, $row[11]);
     }
 
+    public function testFileOpensWithTheByteOrderMarkSpreadsheetsNeedToReadItsAccents()
+    {
+        $stream = fopen('php://memory', 'w+');
+        $csvWriter = new RCRCsvWriter();
+
+        $csvWriter->startFile($stream);
+        $csvWriter->writeRow($stream, ['João Conceição']);
+        rewind($stream);
+        $csv = stream_get_contents($stream);
+        fclose($stream);
+
+        $this->assertSame("\xEF\xBB\xBF\"João Conceição\"\n", $csv);
+    }
+
     public function testRowRoundTripsOrdinaryFields()
     {
         $csvWriter = new RCRCsvWriter();
