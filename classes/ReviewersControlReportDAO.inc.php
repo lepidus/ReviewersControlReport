@@ -272,34 +272,6 @@ class ReviewersControlReportDAO extends DAO
         return $reviewers;
     }
 
-    public function getReviewerTotals(int $contextId, array $reviewerIds): array
-    {
-        if (empty($reviewerIds)) {
-            return [];
-        }
-
-        $placeholders = implode(',', array_fill(0, count($reviewerIds), '?'));
-        $rows = $this->retrieve(
-            'SELECT ra.reviewer_id, COUNT(*) AS completed_reviews, AVG(ra.quality) AS quality_average
-                FROM review_assignments ra
-                    JOIN submissions s ON (s.submission_id = ra.submission_id)
-                WHERE ' . self::COMPLETED_REVIEWS_OF_CONTEXT . '
-                    AND ra.reviewer_id IN (' . $placeholders . ')
-                GROUP BY ra.reviewer_id',
-            array_merge([$contextId], array_map('intval', $reviewerIds))
-        );
-
-        $totals = [];
-        foreach ($rows as $row) {
-            $totals[(int) $row->reviewer_id] = new RCRReviewerTotals(
-                (int) $row->completed_reviews,
-                $row->quality_average === null ? null : (float) $row->quality_average
-            );
-        }
-
-        return $totals;
-    }
-
     /**
      * The expandable rows the grid shows under a reviewer: one submission
      * title, the workflow it links to, and the date the review was completed.
