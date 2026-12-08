@@ -175,9 +175,9 @@ describe('Reviewers Control Report - Report generation', function() {
 	});
 
 	it('Hides the reviewers without completed reviews on request', function() {
-		cy.get('#reviewersReportGridContainer tr.gridRow').should('have.length', 4);
+		cy.get('#reviewersReportGridContainer tr.gridRow').should('have.length', 5).and('contain', 'Jhon Doe');
 		cy.contains('label', 'Hide reviewers without completed reviews').find('input').check();
-		cy.get('#reviewersReportGridContainer tr.gridRow').should('have.length', 4).and('contain', 'Paul Hudson');
+		cy.get('#reviewersReportGridContainer tr.gridRow').should('have.length', 4).and('not.contain', 'Jhon Doe');
 		cy.get('#reviewersGridFilter input[name="withCompletedReviewsOnly"]').should('be.checked');
 	});
 

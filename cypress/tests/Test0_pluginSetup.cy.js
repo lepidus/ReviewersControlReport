@@ -17,4 +17,18 @@ describe('Reviewers Control Report - Plugin enabling', function() {
 
 		cy.contains('a', 'Reviewers Control Report').should('be.visible');
 	});
+
+	it('Adds a reviewer who has not completed any review', function() {
+		cy.loginAsManager();
+		cy.visit('index.php/publicknowledge/management/settings/access');
+		cy.createUser({
+			username: 'jdoe',
+			givenName: 'Jhon',
+			familyName: 'Doe',
+			email: 'jdoe@example.com',
+			country: 'Brazil',
+			affiliation: 'Universidade Federal',
+			roles: ['Reviewer']
+		});
+	});
 });
