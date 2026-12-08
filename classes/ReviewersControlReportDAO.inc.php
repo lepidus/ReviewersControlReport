@@ -191,8 +191,8 @@ class ReviewersControlReportDAO extends DAO
         $context = $request->getContext();
         $locales = array_unique(array_filter([
             AppLocale::getLocale(),
-            $context ? $context->getPrimaryLocale() : null,
             $request->getSite()->getPrimaryLocale(),
+            $context ? $context->getPrimaryLocale() : null,
         ]));
         $values = [];
         foreach ($locales as $locale) {

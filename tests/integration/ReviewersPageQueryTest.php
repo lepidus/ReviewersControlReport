@@ -2,6 +2,7 @@
 
 import('lib.pkp.tests.DatabaseTestCase');
 import('lib.pkp.classes.db.DBResultRange');
+import('lib.pkp.classes.site.Site');
 import('plugins.generic.reviewersControlReport.classes.RCRReviewersFilter');
 import('plugins.generic.reviewersControlReport.classes.ReviewersControlReportDAO');
 
@@ -20,6 +21,7 @@ class ReviewersPageQueryTest extends DatabaseTestCase
     private $fernanda;
     private $selton;
     private $marieta;
+    private $requestBeforeTheTest;
 
     public function setUp(): void
     {
@@ -37,6 +39,14 @@ class ReviewersPageQueryTest extends DatabaseTestCase
         $this->createCompletedReview($this->submissionId, $this->selton, '2026-02-15 14:32:00', ['quality' => null]);
         $this->createCompletedReview($this->submissionId, $this->selton, '2026-03-15 14:32:00', ['quality' => null]);
         $this->createCompletedReview($this->submissionId, $this->selton, '2026-04-15 14:32:00', ['quality' => null]);
+    }
+
+    public function tearDown(): void
+    {
+        if ($this->requestBeforeTheTest !== null) {
+            Registry::set('request', $this->requestBeforeTheTest);
+        }
+        parent::tearDown();
     }
 
     protected function getAffectedTables()
@@ -126,6 +136,35 @@ class ReviewersPageQueryTest extends DatabaseTestCase
         $this->setUserSetting($this->selton, 'affiliation', 'fr_CA', 'Alpha Filmes');
 
         $this->assertSame([$this->marieta, $this->selton, $this->fernanda], $this->orderedIds('affiliation', 'asc'));
+    }
+
+    public function testReviewersAreOrderedByTheAffiliationOfTheSiteLanguageBeforeTheJournalLanguage()
+    {
+        $this->setUserSetting($this->selton, 'affiliation', 'fr_CA', 'Zulu Filmes');
+        $this->setUserSetting($this->selton, 'affiliation', 'pt_BR', 'Alpha Filmes');
+        $this->useRequestOfSiteAndJournalLanguages('fr_CA', 'pt_BR');
+
+        $reviewers = $this->dao->getReviewersPage(
+            $this->contextId,
+            new DBResultRange(10, 1),
+            RCRReviewersFilter::fromValues('affiliation', 'asc')
+        )->toArray();
+
+        $this->assertSame('Zulu Filmes', $reviewers[$this->selton]->getAffiliation());
+        $this->assertSame([$this->marieta, $this->fernanda, $this->selton], array_keys($reviewers));
+    }
+
+    private function useRequestOfSiteAndJournalLanguages(string $siteLocale, string $journalLocale): void
+    {
+        $site = new Site();
+        $site->setPrimaryLocale($siteLocale);
+        $journal = new Journal();
+        $journal->setPrimaryLocale($journalLocale);
+        $request = $this->createMock(PKPRequest::class);
+        $request->method('getSite')->willReturn($site);
+        $request->method('getContext')->willReturn($journal);
+        $this->requestBeforeTheTest = Registry::get('request');
+        Registry::set('request', $request);
     }
 
     public function testReviewersAreOrderedByCompletedReviews()
