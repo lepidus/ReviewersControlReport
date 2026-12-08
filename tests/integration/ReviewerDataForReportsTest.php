@@ -78,4 +78,17 @@ class ReviewerDataForReportsTest extends DatabaseTestCase
 
         $this->assertEquals($expectedPersonalData, $reviewerPersonalData);
     }
+
+    public function testReviewerIsNamedByThePreferredPublicNameTheGridShows()
+    {
+        $userDao = DAORegistry::getDAO('UserDAO');
+        $reviewer = $userDao->getById($this->reviewerId);
+        $reviewer->setPreferredPublicName('Waltinho', $this->locale);
+        $userDao->updateObject($reviewer);
+        $form = new ReviewersControlReportForm();
+
+        $reviewerPersonalData = $form->getReviewerPersonalData($this->reviewerId);
+
+        $this->assertEquals('Waltinho', $reviewerPersonalData[0]);
+    }
 }

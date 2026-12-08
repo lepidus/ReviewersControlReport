@@ -37,7 +37,7 @@ trait RCRReviewerData
         }
 
         return [
-            $reviewer->getLocalizedGivenName() . ' ' . $reviewer->getLocalizedFamilyName(),
+            $reviewer->getFullName(),
             $reviewer->getEmail(),
             $reviewer->getLocalizedAffiliation(),
             $reviewer->getInterestString()
