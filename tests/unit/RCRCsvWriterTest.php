@@ -55,7 +55,7 @@ class RCRCsvWriterTest extends ReviewersControlReportTestCase
         $this->assertSame(['text \\"quoted"'], str_getcsv($csv, ',', '"', ''));
     }
 
-    public function testTextStaysInOneCellWhenTheSpreadsheetSplitsColumnsBySemicolons()
+    public function testTextKeepsItsCellsAndNoPieceSplitBySemicolonsOpensAFormula()
     {
         $stream = fopen('php://memory', 'w+');
         (new RCRCsvWriter())->writeRow($stream, ['ACME;=1+1;', 'Teatro;@SUM(A1)', 42]);

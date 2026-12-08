@@ -146,18 +146,29 @@ class ReviewersPageQueryTest extends ReviewersControlReportTestCase
         $this->assertSame([$this->fernanda], $this->orderedIds('totalReviews', 'desc', 2, 2));
     }
 
-    public function testPageOutOfRangeFallsBackToTheFirstPageAndTheDefaultPageSize()
+    public function testInvalidPageFallsBackToTheFirstPage()
     {
-        foreach ([['abc', 1], [['x'], 1], [0, 1], [-3, 1]] as [$page, $expectedPage]) {
+        foreach (['abc', ['x'], 0, -3] as $page) {
             $reviewers = $this->dao->getReviewersPage($this->contextId, new DBResultRange(2, $page), RCRReviewersFilter::fromValues(null, null));
-            $this->assertSame($expectedPage, $reviewers->getPage());
+            $this->assertSame(1, $reviewers->getPage());
             $this->assertCount(2, $reviewers->toArray());
         }
+    }
 
-        foreach (['abc' => 3, -1 => 3, 0 => 3, 100000 => 3, 2 => 2] as $count => $expectedCount) {
-            $reviewers = $this->dao->getReviewersPage($this->contextId, new DBResultRange($count, 1), RCRReviewersFilter::fromValues(null, null));
-            $this->assertCount($expectedCount, $reviewers->toArray());
+    public function testInvalidPageSizeFallsBackToTwentyFiveAndLargePageSizeIsCappedAtAHundred()
+    {
+        foreach (['abc' => 25, -1 => 25, 0 => 25, 100000 => 100, 101 => 100, 2 => 2] as $count => $expectedCount) {
+            $this->assertSame($expectedCount, $this->dao->boundRange(new DBResultRange($count, 1))->getCount(), (string) $count);
         }
+        $this->assertCount(2, $this->dao->getReviewersPage($this->contextId, new DBResultRange(2, 1))->toArray());
+    }
+
+    public function testPageAfterTheLastHasNoReviewersButKeepsTheirTotal()
+    {
+        $reviewers = $this->dao->getReviewersPage($this->contextId, new DBResultRange(2, 999), RCRReviewersFilter::fromValues(null, null));
+
+        $this->assertSame([], $reviewers->toArray());
+        $this->assertSame(3, $reviewers->getCount());
     }
 
     public function testEveryOrderOfTheReviewersNamesItsJoinsAsPostgreSQLFindsThem()
