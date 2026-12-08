@@ -105,6 +105,7 @@ class ReviewersControlReportForm extends Form
         $this->emitHttpHeaders();
         $csvWriter = new RCRCsvWriter();
         $csvFile = fopen('php://output', 'wt');
+        $csvWriter->startFile($csvFile);
         $csvWriter->writeRow($csvFile, $reportBuilder->getColumns());
         foreach ($reportBuilder->getRows($reviewersPersonalData, $completedReviews) as $row) {
             $csvWriter->writeRow($csvFile, $row);
