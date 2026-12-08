@@ -2,6 +2,7 @@
 
 use APP\plugins\generic\reviewersControlReport\classes\RCRReviewersFilter;
 use APP\plugins\generic\reviewersControlReport\classes\ReviewersControlReportDAO;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use PKP\db\DBResultRange;
 use PKP\security\Role;
@@ -159,6 +160,43 @@ class ReviewersPageQueryTest extends ReviewersControlReportTestCase
         }
     }
 
+    public function testEveryOrderOfTheReviewersNamesItsJoinsAsPostgreSQLFindsThem()
+    {
+        $dao = new ReviewersControlReportDAOWithQueries();
+        foreach (array_keys(RCRReviewersFilter::getSortableColumns()) as $orderBy) {
+            $filter = RCRReviewersFilter::fromValues($orderBy, null, 'Fernanda', true);
+            $query = $this->builtOnPostgreSQL(fn () => $dao->getOrderedReviewersQuery($this->contextId, $filter));
+            $this->assertSame([], $this->joinsPostgreSQLCannotFind($query->toSql()), $orderBy);
+        }
+    }
+
+    private function builtOnPostgreSQL(callable $buildQuery): Builder
+    {
+        $buildQuery();
+        $databaseManager = app('db');
+        $defaultConnection = $databaseManager->getDefaultConnection();
+        app('config')->set('database.connections.rcr_postgresql', ['driver' => 'pgsql', 'database' => 'ojs', 'username' => 'ojs']);
+        $databaseManager->setDefaultConnection('rcr_postgresql');
+        try {
+            return $buildQuery();
+        } finally {
+            $databaseManager->setDefaultConnection($defaultConnection);
+        }
+    }
+
+    private function joinsPostgreSQLCannotFind(string $sql): array
+    {
+        preg_match_all('/\bas "(\w+)"/i', $sql, $quotedAliases);
+        preg_match_all('/\buser_settings\s+(\w+)/i', $sql, $unquotedAliases);
+        $aliases = array_merge($quotedAliases[1], array_map('strtolower', $unquotedAliases[1]));
+        preg_match_all('/(?<!")\b(us_\w+)\./', $sql, $references);
+
+        return array_values(array_unique(array_filter(
+            $references[1],
+            fn (string $reference) => !in_array(strtolower($reference), $aliases, true)
+        )));
+    }
+
     public function testPageCarriesTheTotalsOfEachReviewer()
     {
         $reviewers = $this->dao->getReviewersPage($this->contextId, new DBResultRange(10, 1), RCRReviewersFilter::fromValues(null, null));
@@ -239,5 +277,13 @@ class ReviewersPageQueryTest extends ReviewersControlReportTestCase
             [$this->fernanda, $this->marieta, $this->selton],
             array_map(fn ($reviewer) => $reviewer->getId(), array_values($reviewers->toArray()))
         );
+    }
+}
+
+class ReviewersControlReportDAOWithQueries extends ReviewersControlReportDAO
+{
+    public function getOrderedReviewersQuery(int $contextId, RCRReviewersFilter $filter): Builder
+    {
+        return $this->orderReviewers($this->filteredReviewersOfContext($contextId, $filter), $contextId, $filter);
     }
 }
