@@ -86,4 +86,15 @@ class ReviewerDataForReportsTest extends ReviewersControlReportTestCase
 
         $this->assertEquals($expectedPersonalData, $reviewerPersonalData);
     }
+
+    public function testReviewerIsNamedByThePreferredPublicNameTheGridShows()
+    {
+        $reviewer = Repo::user()->get($this->reviewerId);
+        Repo::user()->edit($reviewer, ['preferredPublicName' => [$this->locale => 'Waltinho']]);
+        $form = new ReviewersControlReportForm();
+
+        $reviewerPersonalData = $form->getReviewerPersonalData($this->reviewerId);
+
+        $this->assertEquals('Waltinho', $reviewerPersonalData[0]);
+    }
 }
