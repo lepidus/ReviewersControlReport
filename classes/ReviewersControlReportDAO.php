@@ -39,19 +39,6 @@ class ReviewersControlReportDAO extends DAO
     }
 
     /**
-     * Every reviewer of the context, keyed by user id.
-     *
-     * @return array<int, RCRReviewerDTO>
-     */
-    public function getReviewers(int $contextId): array
-    {
-        $reviewerUsers = $this->getReviewerCollector($contextId)->getMany()->all();
-        $reviewerIds = array_map(fn ($reviewerUser) => (int) $reviewerUser->getId(), $reviewerUsers);
-
-        return $this->createReviewers($reviewerUsers, $this->getReviewerTotals($contextId, $reviewerIds));
-    }
-
-    /**
      * One page of reviewers, in the iterator the grid pages through.
      */
     public function getReviewersPage(int $contextId, DBResultRange $dbResultRange, ?RCRReviewersFilter $filter = null): VirtualArrayIterator
@@ -245,20 +232,6 @@ class ReviewersControlReportDAO extends DAO
         );
     }
 
-    private function getReviewerCollector(int $contextId): Collector
-    {
-        return Repo::user()->getCollector()
-            ->filterByStatus(Collector::STATUS_ALL)
-            ->filterByRoleIds([Role::ROLE_ID_REVIEWER])
-            ->filterByContextIds([$contextId])
-            ->orderBy(Collector::ORDERBY_FAMILYNAME, Collector::ORDER_DIR_ASC, [Locale::getLocale()]);
-    }
-
-    public function getReviewerUser($reviewerId)
-    {
-        return Repo::user()->get((int) $reviewerId);
-    }
-
     private function createReviewers(array $reviewerUsers, array $totals): array
     {
         $reviewers = [];
@@ -276,31 +249,6 @@ class ReviewersControlReportDAO extends DAO
         }
 
         return $reviewers;
-    }
-
-    public function getReviewerTotals(int $contextId, array $reviewerIds): array
-    {
-        if (empty($reviewerIds)) {
-            return [];
-        }
-
-        $placeholders = implode(',', array_fill(0, count($reviewerIds), '?'));
-        $rows = $this->retrieve(
-            'SELECT ra.reviewer_id, COUNT(*) AS completed_reviews, AVG(ra.quality) AS quality_average
-                FROM review_assignments ra
-                    JOIN submissions s ON (s.submission_id = ra.submission_id)
-                WHERE ' . self::COMPLETED_REVIEWS_OF_CONTEXT . '
-                    AND ra.reviewer_id IN (' . $placeholders . ')
-                GROUP BY ra.reviewer_id',
-            array_merge([$contextId], array_map('intval', $reviewerIds))
-        );
-
-        $totals = [];
-        foreach ($rows as $row) {
-            $totals[(int) $row->reviewer_id] = $this->createTotals($row);
-        }
-
-        return $totals;
     }
 
     /**

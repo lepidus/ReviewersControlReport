@@ -78,12 +78,11 @@ class ReviewersGridHandler extends GridHandler
 
     protected function loadData($request, $filter)
     {
-        $contextId = $this->getContextId();
-        $rangeInfo = $this->getGridRangeInfo($request, $this->getId());
-        $reviewersControlReportDAO = new ReviewersControlReportDAO();
-        return $rangeInfo
-            ? $reviewersControlReportDAO->getReviewersPage($contextId, $rangeInfo, $this->createFilter((array) $filter))
-            : $reviewersControlReportDAO->getReviewers($contextId);
+        return (new ReviewersControlReportDAO())->getReviewersPage(
+            $this->getContextId(),
+            $this->getGridRangeInfo($request, $this->getId()),
+            $this->createFilter((array) $filter)
+        );
     }
 
     protected function getFilterForm()

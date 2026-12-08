@@ -2,6 +2,7 @@
 
 use APP\facades\Repo;
 use APP\plugins\generic\reviewersControlReport\classes\RCRClosedDateInterval;
+use APP\plugins\generic\reviewersControlReport\classes\RCRReviewerDTO;
 use APP\plugins\generic\reviewersControlReport\classes\ReviewersControlReportDAO;
 use Illuminate\Support\Facades\DB;
 use PKP\db\DBResultRange;
@@ -106,10 +107,10 @@ class CompletedReviewsQueryTest extends ReviewersControlReportTestCase
         $this->giveUserTheRole($this->reviewerId, Role::ROLE_ID_REVIEWER, $this->contextId);
         $this->giveUserTheRole($otherReviewerId, Role::ROLE_ID_REVIEWER, $this->contextId);
 
-        $reviewers = $this->dao->getReviewers($this->contextId);
+        $reviewers = $this->dao->getReviewersPage($this->contextId, new DBResultRange(100, 1))->toArray();
 
         $this->assertEqualsCanonicalizing([$this->reviewerId, $otherReviewerId], array_keys($reviewers));
-        $this->assertSame([], $this->dao->getReviewers($this->otherContextId));
+        $this->assertSame([], $this->dao->getReviewersPage($this->otherContextId, new DBResultRange(100, 1))->toArray());
     }
 
     public function testDoesNotReturnReviewsOfAnotherContext()
@@ -282,10 +283,10 @@ class CompletedReviewsQueryTest extends ReviewersControlReportTestCase
         $this->createReviewAssignment($this->submissionOfContext, null);
         $this->createReviewAssignment($this->submissionOfOtherContext, '2026-03-15 14:32:00', ['quality' => 1]);
 
-        $totals = $this->dao->getReviewerTotals($this->contextId, [$this->reviewerId])[$this->reviewerId];
+        $reviewer = $this->reviewerOfThePage($this->reviewerId);
 
-        $this->assertSame(3, $totals->getCompletedReviews());
-        $this->assertSame('4.50', $totals->getQualityAverage());
+        $this->assertSame(3, $reviewer->getTotalReviewedSubmissions());
+        $this->assertSame('4.50', $reviewer->getQualityAverage());
     }
 
     public function testTotalsLeaveOutReviewersWithoutCompletedReviews()
@@ -293,9 +294,19 @@ class CompletedReviewsQueryTest extends ReviewersControlReportTestCase
         $reviewerWithoutReviews = $this->createReviewer();
         $this->createReviewAssignment($this->submissionOfContext, '2026-01-15 14:32:00');
 
-        $totals = $this->dao->getReviewerTotals($this->contextId, [$this->reviewerId, $reviewerWithoutReviews]);
+        $reviewer = $this->reviewerOfThePage($reviewerWithoutReviews);
 
-        $this->assertSame([$this->reviewerId], array_keys($totals));
+        $this->assertSame(0, $reviewer->getTotalReviewedSubmissions());
+        $this->assertSame('', $reviewer->getQualityAverage());
+    }
+
+    private function reviewerOfThePage(int $reviewerId): RCRReviewerDTO
+    {
+        $this->giveUserTheRole($reviewerId, Role::ROLE_ID_REVIEWER, $this->contextId);
+        $reviewers = $this->dao->getReviewersPage($this->contextId, new DBResultRange(100, 1))->toArray();
+        $this->assertArrayHasKey($reviewerId, $reviewers);
+
+        return $reviewers[$reviewerId];
     }
 
     public function testReviewersPageReadsTheReviewsOfAllItsReviewersInASingleQuery()
