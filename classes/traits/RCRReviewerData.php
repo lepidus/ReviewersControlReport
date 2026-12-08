@@ -40,10 +40,7 @@ trait RCRReviewerData
         }
 
         return [
-            trim(
-                $this->getLocalizedUserData($reviewer, 'givenName', $locale) . ' '
-                . $this->getLocalizedUserData($reviewer, 'familyName', $locale)
-            ),
+            $reviewer->getFullName(true, false, $locale),
             $reviewer->getEmail(),
             $this->getLocalizedUserData($reviewer, 'affiliation', $locale),
             $reviewer->getInterestString()

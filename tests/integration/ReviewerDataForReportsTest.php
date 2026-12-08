@@ -105,6 +105,30 @@ class ReviewerDataForReportsTest extends ReviewersControlReportTestCase
         $this->assertEquals($this->affiliation, $reviewerPersonalData[2]);
     }
 
+    public function testReviewerIsNamedByThePreferredPublicNameTheGridShows()
+    {
+        $reviewer = Repo::user()->get($this->reviewerId);
+        Repo::user()->edit($reviewer, ['preferredPublicName' => [$this->locale => 'Waltinho']]);
+        $form = new ReviewersControlReportForm(null, 'en', ['en']);
+
+        $reviewerPersonalData = $form->getReviewerPersonalData($this->reviewerId, $this->locale);
+
+        $this->assertEquals('Waltinho', $reviewerPersonalData[0]);
+    }
+
+    public function testReviewerNameDoesNotJoinAFamilyNameOfAnotherLocale()
+    {
+        DB::table('user_settings')
+            ->where('user_id', $this->reviewerId)
+            ->where('setting_name', 'familyName')
+            ->update(['locale' => 'pt_BR']);
+        $form = new ReviewersControlReportForm(null, 'en', ['en']);
+
+        $reviewerPersonalData = $form->getReviewerPersonalData($this->reviewerId, $this->locale);
+
+        $this->assertEquals($this->givenName, $reviewerPersonalData[0]);
+    }
+
     private function giveTheUserAnEmptyTranslation(string $settingName, string $locale): void
     {
         DB::table('user_settings')->insert([
