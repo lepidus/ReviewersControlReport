@@ -159,6 +159,7 @@ describe('Reviewers Control Report - Report generation', function() {
 		cy.get('#reviewersReportGridContainer tr.gridRow').should('have.length', 1).and('contain', 'Paul Hudson');
 
 		cy.get('#reviewersGridFilter input[name="search"]').clear().type('mailinator{enter}');
+		cy.get('#reviewersReportGridContainer tr.gridRow').should('have.length', 4);
 		cy.contains('#reviewersReportGridContainer th button', 'Completed Reviews').click();
 		cy.contains('#reviewersReportGridContainer th', 'Completed Reviews').should('have.attr', 'aria-sort', 'descending');
 		cy.get('#reviewersReportGridContainer tr.gridRow').first().find('td').last().invoke('text').invoke('trim').should('equal', '2');
