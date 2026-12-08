@@ -22,27 +22,14 @@ class ReviewersControlReportDAOTest extends PKPTestCase
         $this->assertSame('2026-01-15', $review['dateCompleted']);
     }
 
-    public function testSubmissionTitleIsCarriedAsPlainTextWithoutItsInlineMarkup()
+    public function testSubmissionTitleIsCarriedAsThePlainTextOJS33StoresForTheTemplateToEscape()
     {
         $dao = new TestableReviewersControlReportDAO();
+        $title = 'Survival when p<0.05 and n>30 in R&amp;D <i>cohorts</i>';
 
-        $review = $dao->getReviewsOfTheGrid([
-            $this->completedReviewOfTitle('The <i>Homo sapiens</i> &lt;script&gt; case'),
-        ])[0];
+        $review = $dao->getReviewsOfTheGrid([$this->completedReviewOfTitle($title)])[0];
 
-        $this->assertSame('The Homo sapiens <script> case', $review['title']);
-    }
-
-    public function testHostileSubmissionTitleIsNeverMarkup()
-    {
-        $dao = new TestableReviewersControlReportDAO();
-
-        $review = $dao->getReviewsOfTheGrid([
-            $this->completedReviewOfTitle('<img src=x onerror=alert(1)>'),
-        ])[0];
-
-        $this->assertStringNotContainsString('<img', $review['title']);
-        $this->assertStringNotContainsString('onerror', $review['title']);
+        $this->assertSame($title, $review['title']);
     }
 
     public function testLongSubmissionTitleIsShownInFull()

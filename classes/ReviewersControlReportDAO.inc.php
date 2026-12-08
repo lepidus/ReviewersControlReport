@@ -291,18 +291,13 @@ class ReviewersControlReportDAO extends DAO
         foreach ($completedReviews as $completedReview) {
             $reviews[] = [
                 'submissionId' => (int) $completedReview->getSubmissionId(),
-                'title' => $this->getPlainTextTitle($completedReview->getSubmissionTitle()),
+                'title' => $completedReview->getSubmissionTitle(),
                 'url' => $this->getSubmissionWorkflowUrl($completedReview->getSubmissionId()),
                 'dateCompleted' => date('Y-m-d', strtotime($completedReview->getDateCompleted())),
             ];
         }
 
         return $reviews;
-    }
-
-    private function getPlainTextTitle(string $title): string
-    {
-        return html_entity_decode(strip_tags($title), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 
     public function getAssignedSubmissionIds(int $userId, int $contextId): array
