@@ -357,7 +357,7 @@ class ReviewersControlReportDAO extends DAO
         $params = [(int) $contextId];
         $sql = 'SELECT ra.reviewer_id, ra.submission_id, ra.round,
                     ra.date_assigned, ra.date_due, ra.date_completed,
-                    ra.recommendation, ra.quality, s.stage_id AS submission_stage_id
+                    ra.recommendation, ra.quality
                 FROM review_assignments ra
                     JOIN submissions s ON (s.submission_id = ra.submission_id)
                 WHERE ' . self::COMPLETED_REVIEWS_OF_CONTEXT;
@@ -393,8 +393,7 @@ class ReviewersControlReportDAO extends DAO
                 $row['date_due'],
                 $row['date_completed'],
                 $row['recommendation'],
-                $row['quality'],
-                $row['submission_stage_id']
+                $row['quality']
             );
         }
 
