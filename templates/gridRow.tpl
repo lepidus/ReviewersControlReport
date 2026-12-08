@@ -42,15 +42,35 @@
 			return statusRow($('<span role="alert"></span>').text('{$failureMessage|escape:"javascript"}'));
 		{rdelim}
 
-		function showInTheRow($newReviews) {ldelim}
+		function rowAbove() {ldelim}
 			var $controlRow = $('#' + rowId + '-control-row');
+			return $controlRow.length ? $controlRow : $row;
+		{rdelim}
+
+		function showInTheRow($newReviews) {ldelim}
 			$reviews.remove();
 			$reviews = $newReviews.attr('data-reviews-of', rowId);
-			($controlRow.length ? $controlRow : $row).after($reviews);
+			rowAbove().after($reviews);
 			$reviews.toggle(isOpen);
 		{rdelim}
 
+		function followTheRow(observer) {ldelim}
+			if (!$.contains(document.documentElement, $row[0])) {ldelim}
+				$reviews.remove();
+				observer.disconnect();
+				return;
+			{rdelim}
+			var $rowAbove = rowAbove();
+			if ($reviews.length && $reviews.first().prev()[0] !== $rowAbove[0]) {ldelim}
+				$rowAbove.after($reviews);
+			{rdelim}
+		{rdelim}
+
 		$('[data-reviews-of="' + rowId + '"]').remove();
+		var rowsObserver = new MutationObserver(function() {ldelim}
+			followTheRow(rowsObserver);
+		{rdelim});
+		rowsObserver.observe($row.parent()[0], {ldelim}childList: true{rdelim});
 		$row.on('click', 'a.show_extras, a.hide_extras', function() {ldelim}
 			isOpen = !isOpen;
 			$(this).attr('aria-expanded', isOpen ? 'true' : 'false');

@@ -216,6 +216,20 @@ describe('Reviewers Control Report - Report generation', function() {
 		cy.get('.reviewersControlReport__reviewsHeader').should('have.length', 2);
 	});
 
+	it('Keeps the reviews another reviewer has open under that reviewer after a reviewer is edited', function() {
+		cy.contains('#reviewersReportGridContainer tr.gridRow', 'Julie Janssen').within(() => cy.get('a.show_extras').click());
+		cy.get('.reviewersControlReport__review:visible').should('have.length.greaterThan', 0);
+		cy.contains('#reviewersReportGridContainer tr.gridRow', 'Paul Hudson').within(() => cy.get('a.show_extras').click());
+		cy.contains('#reviewersReportGridContainer tr.gridRow', 'Paul Hudson').next('tr.row_controls').contains('a', 'Edit User').click();
+		cy.get('#userDetailsForm button[id^=submitFormButton]').click();
+		cy.get('.pkp_modal_panel').should('not.exist');
+
+		cy.get('#reviewersReportGridContainer tbody tr:visible').first().should('have.class', 'gridRow');
+		cy.contains('#reviewersReportGridContainer tr.gridRow', 'Julie Janssen')
+			.nextUntil('tr.gridRow', '.reviewersControlReport__review:visible')
+			.should('have.length.greaterThan', 0);
+	});
+
 	it('Refuses a period that ends before it starts', function() {
 		cy.get('#startDateInterval').type('2026-12-31');
 		cy.get('#endDateInterval').type('2026-01-01');
