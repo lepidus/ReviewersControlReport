@@ -200,6 +200,22 @@ describe('Reviewers Control Report - Report generation', function() {
 		cy.get('#reviewersGridFilter input[name="withCompletedReviewsOnly"]').should('be.checked');
 	});
 
+	it('Keeps the search and the other reviewers working after a reviewer is edited', function() {
+		cy.get('#reviewersGridFilter input[name="search"]').type('mailinator{enter}');
+		cy.get('#reviewersReportGridContainer tr.gridRow').should('have.length', 4);
+		cy.contains('#reviewersReportGridContainer tr.gridRow', 'Paul Hudson').within(() => cy.get('a.show_extras').click());
+		cy.get('#reviewersReportGridContainer tr.row_controls:visible').contains('a', 'Edit User').click();
+		cy.get('#userDetailsForm button[id^=submitFormButton]').click();
+		cy.get('.pkp_modal_panel').should('not.exist');
+
+		cy.get('#reviewersGridFilter input[name="search"]').should('have.value', 'mailinator');
+		cy.get('#reviewersReportGridContainer tr.gridRow').should('have.length', 4);
+		cy.contains('#reviewersReportGridContainer tr.gridRow', 'Julie Janssen').within(() => cy.get('a.show_extras').click());
+		cy.get('.reviewersControlReport__review').should('be.visible');
+		cy.contains('#reviewersReportGridContainer tr.gridRow', 'Paul Hudson').within(() => cy.get('a.show_extras').click());
+		cy.get('.reviewersControlReport__reviewsHeader').should('have.length', 2);
+	});
+
 	it('Refuses a period that ends before it starts', function() {
 		cy.get('#startDateInterval').type('2026-12-31');
 		cy.get('#endDateInterval').type('2026-01-01');
