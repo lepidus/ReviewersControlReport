@@ -142,6 +142,39 @@ class CompletedReviewsQueryTest extends DatabaseTestCase
         $this->assertEquals('O Auto da Compadecida', $completedReviews[0]->getSubmissionTitle());
     }
 
+    public function testTitleIsLedByThePrefixOfItsLocale()
+    {
+        $this->giveTheTitleAPrefix($this->submissionOfContext, $this->locale, 'The');
+        $this->createReviewAssignment($this->submissionOfContext, '2026-01-15 14:32:00');
+
+        $completedReviews = $this->dao->getCompletedReviews($this->contextId);
+
+        $this->assertEquals('The Central do Brasil', $completedReviews[0]->getSubmissionTitle());
+    }
+
+    public function testTitleIsNotLedByThePrefixOfAnotherLocale()
+    {
+        $this->giveTheTitleAPrefix($this->submissionOfContext, 'fr_CA', 'Le');
+        $this->createReviewAssignment($this->submissionOfContext, '2026-01-15 14:32:00');
+
+        $completedReviews = $this->dao->getCompletedReviews($this->contextId);
+
+        $this->assertEquals('Central do Brasil', $completedReviews[0]->getSubmissionTitle());
+    }
+
+    private function giveTheTitleAPrefix(int $submissionId, string $locale, string $prefix): void
+    {
+        $publicationId = Capsule::table('submissions')
+            ->where('submission_id', $submissionId)
+            ->value('current_publication_id');
+        Capsule::table('publication_settings')->insert([
+            'publication_id' => $publicationId,
+            'locale' => $locale,
+            'setting_name' => 'prefix',
+            'setting_value' => $prefix,
+        ]);
+    }
+
     private function giveTheTitleAnEmptyTranslation(int $submissionId, string $locale): void
     {
         $publicationId = Capsule::table('submissions')
