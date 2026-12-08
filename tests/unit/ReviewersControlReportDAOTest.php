@@ -1,6 +1,8 @@
 <?php
 
 import('lib.pkp.tests.PKPTestCase');
+import('classes.core.PageRouter');
+import('lib.pkp.classes.core.Dispatcher');
 import('lib.pkp.classes.submission.reviewAssignment.ReviewAssignment');
 import('plugins.generic.reviewersControlReport.classes.RCRCompletedReview');
 import('plugins.generic.reviewersControlReport.classes.ReviewersControlReportDAO');
@@ -53,6 +55,31 @@ class ReviewersControlReportDAOTest extends PKPTestCase
         $this->assertSame($title, $review['title']);
     }
 
+    public function testReviewedSubmissionLinksToTheWorkflowStageTheUserMayOpen()
+    {
+        $this->requestWithoutSession();
+
+        $url = (new ReviewersControlReportDAO())->getSubmissionWorkflowUrl(100);
+
+        $this->assertStringEndsWith('/workflow/access/100', $url);
+    }
+
+    private function requestWithoutSession()
+    {
+        Registry::delete('request');
+        $application = Application::get();
+        $request = $application->getRequest();
+        $router = new PageRouter();
+        $router->setApplication($application);
+        $dispatcher = new Dispatcher();
+        $dispatcher->setApplication($application);
+        $router->setDispatcher($dispatcher);
+        $request->setRouter($router);
+        $request->setDispatcher($application->getDispatcher());
+
+        return $request;
+    }
+
     private function completedReviewOfTitle(string $title): RCRCompletedReview
     {
         return new RCRCompletedReview(
@@ -73,7 +100,7 @@ class TestableReviewersControlReportDAO extends ReviewersControlReportDAO
 {
     public $workflowUrl;
 
-    public function getSubmissionWorkflowUrl($submissionId, $submissionStageId)
+    public function getSubmissionWorkflowUrl($submissionId)
     {
         return $this->workflowUrl;
     }

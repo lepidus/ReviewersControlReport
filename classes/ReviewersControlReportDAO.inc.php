@@ -313,10 +313,7 @@ class ReviewersControlReportDAO extends DAO
             $reviews[] = [
                 'submissionId' => (int) $completedReview->getSubmissionId(),
                 'title' => $this->getPlainTextTitle($completedReview->getSubmissionTitle()),
-                'url' => $this->getSubmissionWorkflowUrl(
-                    $completedReview->getSubmissionId(),
-                    $completedReview->getSubmissionStageId()
-                ),
+                'url' => $this->getSubmissionWorkflowUrl($completedReview->getSubmissionId()),
                 'dateCompleted' => date('Y-m-d', strtotime($completedReview->getDateCompleted())),
             ];
         }
