@@ -29,19 +29,6 @@ class ReviewersControlReportDAO
     }
 
     /**
-     * Every reviewer of the context, keyed by user id.
-     *
-     * @return array<int, RCRReviewerDTO>
-     */
-    public function getReviewers(int $contextId): array
-    {
-        $reviewerUsers = $this->getReviewerCollector($contextId)->getMany()->all();
-        $reviewerIds = array_map(fn ($reviewerUser) => (int) $reviewerUser->getId(), $reviewerUsers);
-
-        return $this->createReviewers($reviewerUsers, $this->getReviewerTotals($contextId, $reviewerIds));
-    }
-
-    /**
      * One page of reviewers, in the iterator the grid pages through.
      */
     public function getReviewersPage(int $contextId, DBResultRange $dbResultRange, ?RCRReviewersFilter $filter = null): VirtualArrayIterator
@@ -228,15 +215,6 @@ class ReviewersControlReportDAO
         );
     }
 
-    private function getReviewerCollector(int $contextId): UserCollector
-    {
-        return Repo::user()->getCollector()
-            ->filterByContextIds([$contextId])
-            ->filterByRoleIds([Role::ROLE_ID_REVIEWER])
-            ->filterByStatus(UserCollector::STATUS_ALL)
-            ->orderBy(UserCollector::ORDERBY_FAMILYNAME, UserCollector::ORDER_DIR_ASC);
-    }
-
     private function createReviewers(array $reviewerUsers, array $totals): array
     {
         $reviewers = [];
@@ -254,24 +232,6 @@ class ReviewersControlReportDAO
         }
 
         return $reviewers;
-    }
-
-    public function getReviewerTotals(int $contextId, array $reviewerIds): array
-    {
-        if (empty($reviewerIds)) {
-            return [];
-        }
-
-        $rows = $this->totalsOfContext($contextId)
-            ->whereIn('ra.reviewer_id', $reviewerIds)
-            ->get();
-
-        $totals = [];
-        foreach ($rows as $row) {
-            $totals[(int) $row->reviewer_id] = $this->createTotals($row);
-        }
-
-        return $totals;
     }
 
     /**

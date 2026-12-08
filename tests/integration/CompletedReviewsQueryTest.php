@@ -4,6 +4,7 @@ use APP\core\Application;
 use APP\core\PageRouter;
 use APP\facades\Repo;
 use APP\plugins\generic\reviewersControlReport\classes\RCRClosedDateInterval;
+use APP\plugins\generic\reviewersControlReport\classes\RCRReviewerDTO;
 use APP\plugins\generic\reviewersControlReport\classes\ReviewersControlReportDAO;
 use Illuminate\Support\Facades\DB;
 use PKP\db\DAORegistry;
@@ -258,10 +259,10 @@ class CompletedReviewsQueryTest extends ReviewersControlReportTestCase
         $this->createReviewAssignment($this->submissionOfContext, null);
         $this->createReviewAssignment($this->submissionOfOtherContext, '2026-03-15 14:32:00', ['quality' => 1]);
 
-        $totals = $this->dao->getReviewerTotals($this->contextId, [$this->reviewerId])[$this->reviewerId];
+        $reviewer = $this->reviewerOfThePage($this->reviewerId);
 
-        $this->assertSame(3, $totals->getCompletedReviews());
-        $this->assertSame('4.50', $totals->getQualityAverage());
+        $this->assertSame(3, $reviewer->getTotalReviewedSubmissions());
+        $this->assertSame('4.50', $reviewer->getQualityAverage());
     }
 
     public function testTotalsLeaveOutReviewersWithoutCompletedReviews()
@@ -269,9 +270,10 @@ class CompletedReviewsQueryTest extends ReviewersControlReportTestCase
         $reviewerWithoutReviews = $this->createUser(['userName' => 'fernanda.montenegro']);
         $this->createReviewAssignment($this->submissionOfContext, '2026-01-15 14:32:00');
 
-        $totals = $this->dao->getReviewerTotals($this->contextId, [$this->reviewerId, $reviewerWithoutReviews]);
+        $reviewer = $this->reviewerOfThePage($reviewerWithoutReviews);
 
-        $this->assertSame([$this->reviewerId], array_keys($totals));
+        $this->assertSame(0, $reviewer->getTotalReviewedSubmissions());
+        $this->assertSame('', $reviewer->getQualityAverage());
     }
 
     public function testReviewersPageReadsTheReviewsOfAllItsReviewersInASingleQuery()
@@ -298,13 +300,19 @@ class CompletedReviewsQueryTest extends ReviewersControlReportTestCase
 
     public function testGridAffiliationFallsBackWhenUiLocaleHasNoValue()
     {
-        $this->giveUserTheRole($this->reviewerId, Role::ROLE_ID_REVIEWER, $this->contextId);
-
         $this->useLocale('pt_BR');
 
-        $reviewers = $this->dao->getReviewers($this->contextId);
+        $reviewer = $this->reviewerOfThePage($this->reviewerId);
 
-        $this->assertArrayHasKey($this->reviewerId, $reviewers);
-        $this->assertSame('Agência Nacional do Cinema', $reviewers[$this->reviewerId]->getAffiliation());
+        $this->assertSame('Agência Nacional do Cinema', $reviewer->getAffiliation());
+    }
+
+    private function reviewerOfThePage(int $reviewerId): RCRReviewerDTO
+    {
+        $this->giveUserTheRole($reviewerId, Role::ROLE_ID_REVIEWER, $this->contextId);
+        $reviewers = $this->dao->getReviewersPage($this->contextId, new DBResultRange(100, 1))->toArray();
+        $this->assertArrayHasKey($reviewerId, $reviewers);
+
+        return $reviewers[$reviewerId];
     }
 }

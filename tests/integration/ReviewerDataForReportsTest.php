@@ -148,7 +148,6 @@ class ReviewerDataForReportsTest extends ReviewersControlReportTestCase
 
         $dao = new ReviewersControlReportDAO();
         $this->assertContains($this->reviewerId, $dao->getReviewersIds($this->contextId));
-        $this->assertArrayHasKey($this->reviewerId, $dao->getReviewers($this->contextId));
 
         $firstPage = $dao->getReviewersPage($this->contextId, new DBResultRange(1, 1));
         $this->assertCount(1, $firstPage->toArray());
