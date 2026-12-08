@@ -428,30 +428,48 @@ class ReviewersControlReportDAO
             ->join('publications as p', 'p.publication_id', '=', 's.current_publication_id')
             ->join('publication_settings as ps', function ($join) {
                 $join->on('ps.publication_id', '=', 'p.publication_id')
-                    ->where('ps.setting_name', '=', 'title');
+                    ->whereIn('ps.setting_name', ['title', 'prefix']);
             })
             ->whereIn('s.submission_id', $submissionIds)
-            ->select(['s.submission_id', 's.locale as submission_locale', 'ps.locale', 'ps.setting_value'])
+            ->select(['s.submission_id', 's.locale as submission_locale', 'ps.setting_name', 'ps.locale', 'ps.setting_value'])
             ->get();
 
-        $titlesByLocale = [];
+        $settingsByLocale = [];
         $submissionLocales = [];
         foreach ($rows as $row) {
             $submissionLocales[$row->submission_id] = $row->submission_locale;
             if ($row->setting_value === null || $row->setting_value === '') {
                 continue;
             }
-            $titlesByLocale[$row->submission_id][$row->locale] = $row->setting_value;
+            $settingsByLocale[$row->submission_id][$row->setting_name][$row->locale] = $row->setting_value;
         }
 
         $currentLocale = Locale::getLocale();
         $titles = [];
-        foreach ($titlesByLocale as $submissionId => $localizedTitles) {
-            $titles[$submissionId] = $localizedTitles[$currentLocale]
-                ?? $localizedTitles[$submissionLocales[$submissionId]]
-                ?? reset($localizedTitles);
+        foreach ($settingsByLocale as $submissionId => $settings) {
+            $localizedTitles = $settings['title'] ?? [];
+            if (empty($localizedTitles)) {
+                continue;
+            }
+            $titleLocale = $this->getTitleLocale($localizedTitles, $currentLocale, $submissionLocales[$submissionId]);
+            $prefix = $settings['prefix'][$titleLocale] ?? '';
+            $titles[$submissionId] = $prefix === ''
+                ? $localizedTitles[$titleLocale]
+                : htmlspecialchars($prefix) . ' ' . $localizedTitles[$titleLocale];
         }
 
         return $titles;
+    }
+
+    private function getTitleLocale(array $localizedTitles, string $currentLocale, ?string $submissionLocale): string
+    {
+        if (isset($localizedTitles[$currentLocale])) {
+            return $currentLocale;
+        }
+        if ($submissionLocale !== null && isset($localizedTitles[$submissionLocale])) {
+            return $submissionLocale;
+        }
+
+        return array_key_first($localizedTitles);
     }
 }
