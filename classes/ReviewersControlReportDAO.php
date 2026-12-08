@@ -316,7 +316,7 @@ class ReviewersControlReportDAO extends DAO
         foreach ($completedReviews as $completedReview) {
             $reviews[] = [
                 'submissionId' => (int) $completedReview->getSubmissionId(),
-                'title' => $this->getPlainTextTitle($completedReview->getSubmissionTitle()),
+                'title' => $completedReview->getPlainTextSubmissionTitle(),
                 'url' => $this->getSubmissionWorkflowUrl(
                     $completedReview->getSubmissionId(),
                     $completedReview->getSubmissionStageId()
@@ -326,15 +326,6 @@ class ReviewersControlReportDAO extends DAO
         }
 
         return $reviews;
-    }
-
-    /**
-     * Titles may carry inline markup such as <i>, which the grid shows as
-     * plain text.
-     */
-    private function getPlainTextTitle(string $title): string
-    {
-        return html_entity_decode(strip_tags($title), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 
     public function getAssignedSubmissionIds(int $userId, int $contextId): array

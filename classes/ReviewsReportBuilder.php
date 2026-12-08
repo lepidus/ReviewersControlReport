@@ -37,7 +37,7 @@ class ReviewsReportBuilder
             // the reviewer made the report read like the one by reviewers
             $rows[] = [
                 $completedReview->getSubmissionId(),
-                $completedReview->getSubmissionTitle(),
+                $completedReview->getPlainTextSubmissionTitle(),
                 $completedReview->getRound(),
                 $personalData[0],
                 $personalData[1],
