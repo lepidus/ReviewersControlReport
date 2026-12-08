@@ -88,7 +88,7 @@ class RCRCsvWriterTest extends PKPTestCase
         $this->assertStringEndsWith('222700203d312b31220a', bin2hex($csv));
     }
 
-    public function testTextStaysInOneCellWhenTheSpreadsheetSplitsColumnsBySemicolons()
+    public function testTextKeepsItsCellsAndNoPieceSplitBySemicolonsOpensAFormula()
     {
         $stream = fopen('php://memory', 'w+');
         (new RCRCsvWriter())->writeRow($stream, ['ACME;=1+1;', 'Teatro;@SUM(A1)', 42]);
