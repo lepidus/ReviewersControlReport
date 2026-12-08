@@ -57,8 +57,8 @@ class GridReviewsTemplateTest extends ReviewersControlReportTestCase
 
         $this->assertSame(1, substr_count($html, 'reviewersControlReport__reviewsHeader'));
         $this->assertSame(2, substr_count($html, 'class="reviewersControlReport__review"'));
-        $this->assertStringContainsString('>Submission Title</th>', $html);
-        $this->assertStringContainsString('>Date Completed</th>', $html);
+        $this->assertStringContainsString('<td role="columnheader" colspan="4">Submission Title</td>', $html);
+        $this->assertStringContainsString('<td role="columnheader" colspan="2">Date Completed</td>', $html);
     }
 
     public function testDateCompletedIsShownWithoutRepeatingItsLabel()

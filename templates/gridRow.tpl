@@ -15,9 +15,11 @@
 {if $row->hasReviews()}
 {capture assign=loadingMessage}{translate key="common.loading"}{/capture}
 {capture assign=failureMessage}{translate key="plugins.reports.reviewersControlReport.reviewsNotLoaded"}{/capture}
+{capture assign=reviewsScript}
 <script>
 	$(function() {ldelim}
-		var $row = $('#{$row_id}');
+		var rowId = '{$row_id|escape:"javascript"}';
+		var $row = $('#' + rowId);
 		var $reviews = $();
 		var isOpen = false;
 		var isLoading = false;
@@ -41,14 +43,15 @@
 		{rdelim}
 
 		function showInTheRow($newReviews) {ldelim}
-			var $controlRow = $('#{$row_id}-control-row');
+			var $controlRow = $('#' + rowId + '-control-row');
 			$reviews.remove();
-			$reviews = $newReviews;
+			$reviews = $newReviews.attr('data-reviews-of', rowId);
 			($controlRow.length ? $controlRow : $row).after($reviews);
 			$reviews.toggle(isOpen);
 		{rdelim}
 
-		$row.find('a.show_extras').on('click', function() {ldelim}
+		$('[data-reviews-of="' + rowId + '"]').remove();
+		$row.on('click', 'a.show_extras, a.hide_extras', function() {ldelim}
 			isOpen = !isOpen;
 			$(this).attr('aria-expanded', isOpen ? 'true' : 'false');
 			if (isLoaded || isLoading || !isOpen) {ldelim}
@@ -71,6 +74,7 @@
 		{rdelim});
 	{rdelim});
 </script>
+{/capture}
 {/if}
 
 <tr {if $rowId}id="{$row_id}" {/if} class="{$row_class}">
@@ -104,6 +108,7 @@
 					{/if}
 				{/if}
 				{$cells[$smarty.foreach.columnLoop.index]}
+				{if $row->hasReviews()}{$reviewsScript}{/if}
 				<div class="row_actions">
 					{if $row->getActions(\PKP\controllers\grid\GridRow::GRID_ACTION_POSITION_ROW_LEFT)}
 						{foreach from=$row->getActions(\PKP\controllers\grid\GridRow::GRID_ACTION_POSITION_ROW_LEFT) item=action}
