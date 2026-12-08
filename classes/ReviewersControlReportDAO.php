@@ -287,22 +287,13 @@ class ReviewersControlReportDAO
         foreach ($completedReviews as $completedReview) {
             $reviews[] = [
                 'submissionId' => (int) $completedReview->getSubmissionId(),
-                'title' => $this->getPlainTextTitle($completedReview->getSubmissionTitle()),
+                'title' => $completedReview->getPlainTextSubmissionTitle(),
                 'url' => $this->getSubmissionWorkflowUrl($completedReview->getSubmissionId()),
                 'dateCompleted' => date('Y-m-d', strtotime($completedReview->getDateCompleted())),
             ];
         }
 
         return $reviews;
-    }
-
-    /**
-     * Titles may carry inline markup such as <i>, which the grid shows as
-     * plain text.
-     */
-    private function getPlainTextTitle(string $title): string
-    {
-        return html_entity_decode(strip_tags($title), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 
     /**

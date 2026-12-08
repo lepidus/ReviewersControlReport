@@ -98,6 +98,17 @@ class ReviewersReportBuilderTest extends ReviewersControlReportTestCase
         $this->assertStringNotContainsString('2026-01-15', $row[6]);
     }
 
+    public function testTitlesColumnListsTheTitlesAsPlainTextWithoutTheirInlineMarkup()
+    {
+        $completedReviews = [
+            $this->createCompletedReview(11, 101, 'The <i>Homo sapiens</i> &amp; &lt;script&gt; case', '2026-01-15 14:32:00', 4),
+        ];
+
+        $row = $this->builder->getRows($this->reviewersPersonalData, $completedReviews)[0];
+
+        $this->assertEquals('[101] The Homo sapiens & <script> case', $row[6]);
+    }
+
     public function testReviewerWithoutReviewsInThePeriodIsStillListedWithEmptyReviewFields()
     {
         $completedReviews = [
