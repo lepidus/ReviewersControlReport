@@ -7,6 +7,7 @@ use APP\facades\Repo;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use PKP\core\VirtualArrayIterator;
+use PKP\core\PKPString;
 use PKP\db\DBResultRange;
 use PKP\facades\Locale;
 use PKP\security\Role;
@@ -419,7 +420,7 @@ class ReviewersControlReportDAO
             ->join('publications as p', 'p.publication_id', '=', 's.current_publication_id')
             ->join('publication_settings as ps', function ($join) {
                 $join->on('ps.publication_id', '=', 'p.publication_id')
-                    ->whereIn('ps.setting_name', ['title', 'prefix']);
+                    ->whereIn('ps.setting_name', ['title', 'prefix', 'subtitle']);
             })
             ->whereIn('s.submission_id', $submissionIds)
             ->select(['s.submission_id', 's.locale as submission_locale', 'ps.setting_name', 'ps.locale', 'ps.setting_value'])
@@ -444,9 +445,11 @@ class ReviewersControlReportDAO
             }
             $titleLocale = $this->getTitleLocale($localizedTitles, $currentLocale, $submissionLocales[$submissionId]);
             $prefix = $settings['prefix'][$titleLocale] ?? '';
-            $titles[$submissionId] = $prefix === ''
+            $title = $prefix === ''
                 ? $localizedTitles[$titleLocale]
                 : htmlspecialchars($prefix) . ' ' . $localizedTitles[$titleLocale];
+            $subtitle = $settings['subtitle'][$titleLocale] ?? '';
+            $titles[$submissionId] = $subtitle === '' ? $title : PKPString::concatTitleFields([$title, $subtitle]);
         }
 
         return $titles;

@@ -154,7 +154,7 @@ class CompletedReviewsQueryTest extends ReviewersControlReportTestCase
 
     public function testTitleIsLedByThePrefixOfItsLocale()
     {
-        $this->giveTheTitleAPrefix($this->submissionOfContext, $this->locale, 'The');
+        $this->givePublicationSetting($this->submissionOfContext, $this->locale, 'prefix', 'The');
         $this->createReviewAssignment($this->submissionOfContext, '2026-01-15 14:32:00');
 
         $completedReviews = $this->dao->getCompletedReviews($this->contextId);
@@ -164,7 +164,7 @@ class CompletedReviewsQueryTest extends ReviewersControlReportTestCase
 
     public function testTitleIsNotLedByThePrefixOfAnotherLocale()
     {
-        $this->giveTheTitleAPrefix($this->submissionOfContext, 'fr_CA', 'Le');
+        $this->givePublicationSetting($this->submissionOfContext, 'fr_CA', 'prefix', 'Le');
         $this->createReviewAssignment($this->submissionOfContext, '2026-01-15 14:32:00');
 
         $completedReviews = $this->dao->getCompletedReviews($this->contextId);
@@ -172,7 +172,29 @@ class CompletedReviewsQueryTest extends ReviewersControlReportTestCase
         $this->assertEquals('Central do Brasil', $completedReviews[0]->getSubmissionTitle());
     }
 
-    private function giveTheTitleAPrefix(int $submissionId, string $locale, string $prefix): void
+    public function testTitleIsFollowedByTheSubtitleOfItsLanguage()
+    {
+        $this->givePublicationSetting($this->submissionOfContext, $this->locale, 'subtitle', 'A Road Movie');
+        $this->givePublicationSetting($this->submissionOfContext, 'fr_CA', 'subtitle', 'Un road movie');
+        $this->createReviewAssignment($this->submissionOfContext, '2026-01-15 14:32:00');
+
+        $completedReviews = $this->dao->getCompletedReviews($this->contextId);
+
+        $this->assertEquals('Central do Brasil: A Road Movie', $completedReviews[0]->getSubmissionTitle());
+    }
+
+    public function testTitleEndingInAQuestionMarkIsFollowedByTheSubtitleWithoutAColon()
+    {
+        $submissionId = $this->createSubmission($this->contextId, 'Que Horas Ela Volta?');
+        $this->givePublicationSetting($submissionId, $this->locale, 'subtitle', 'A Family Drama');
+        $this->createReviewAssignment($submissionId, '2026-01-15 14:32:00');
+
+        $completedReviews = $this->dao->getCompletedReviews($this->contextId);
+
+        $this->assertEquals('Que Horas Ela Volta? A Family Drama', $completedReviews[0]->getSubmissionTitle());
+    }
+
+    private function givePublicationSetting(int $submissionId, string $locale, string $settingName, string $value): void
     {
         $publicationId = DB::table('submissions')
             ->where('submission_id', $submissionId)
@@ -180,8 +202,8 @@ class CompletedReviewsQueryTest extends ReviewersControlReportTestCase
         DB::table('publication_settings')->insert([
             'publication_id' => $publicationId,
             'locale' => $locale,
-            'setting_name' => 'prefix',
-            'setting_value' => $prefix,
+            'setting_name' => $settingName,
+            'setting_value' => $value,
         ]);
     }
 
