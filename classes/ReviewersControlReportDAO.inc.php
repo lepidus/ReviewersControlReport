@@ -417,9 +417,9 @@ class ReviewersControlReportDAO extends DAO
             'SELECT s.submission_id, s.locale AS submission_locale, ps.setting_name, ps.locale, ps.setting_value
             FROM submissions s
                 JOIN publications p ON (p.publication_id = s.current_publication_id)
-                JOIN publication_settings ps ON (ps.publication_id = p.publication_id AND ps.setting_name IN (?, ?))
+                JOIN publication_settings ps ON (ps.publication_id = p.publication_id AND ps.setting_name IN (?, ?, ?))
             WHERE s.submission_id IN (' . $placeholders . ')',
-            array_merge(['title', 'prefix'], array_values($submissionIds))
+            array_merge(['title', 'prefix', 'subtitle'], array_values($submissionIds))
         );
 
         $settingsByLocale = [];
@@ -442,9 +442,11 @@ class ReviewersControlReportDAO extends DAO
             }
             $titleLocale = $this->getTitleLocale($localizedTitles, $currentLocale, $submissionLocales[$submissionId]);
             $prefix = $settings['prefix'][$titleLocale] ?? '';
-            $titles[$submissionId] = $prefix === ''
+            $title = $prefix === ''
                 ? $localizedTitles[$titleLocale]
                 : $prefix . ' ' . $localizedTitles[$titleLocale];
+            $subtitle = $settings['subtitle'][$titleLocale] ?? '';
+            $titles[$submissionId] = $subtitle === '' ? $title : PKPString::concatTitleFields([$title, $subtitle]);
         }
 
         return $titles;
