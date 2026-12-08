@@ -74,7 +74,7 @@ class TestableReviewersControlReportDAO extends ReviewersControlReportDAO
 {
     public $workflowUrl;
 
-    public function getSubmissionWorkflowUrl($submissionId, $submissionStageId)
+    public function getSubmissionWorkflowUrl($submissionId)
     {
         return $this->workflowUrl;
     }

@@ -13,7 +13,6 @@ class RCRCompletedReview
     private $dateCompleted;
     private $recommendation;
     private $quality;
-    private $submissionStageId;
 
     public function __construct(
         $reviewerId,
@@ -24,8 +23,7 @@ class RCRCompletedReview
         $dateDue,
         $dateCompleted,
         $recommendation,
-        $quality,
-        $submissionStageId = null
+        $quality
     ) {
         $this->reviewerId = (int) $reviewerId;
         $this->submissionId = (int) $submissionId;
@@ -36,7 +34,6 @@ class RCRCompletedReview
         $this->dateCompleted = $dateCompleted;
         $this->recommendation = $recommendation;
         $this->quality = $quality;
-        $this->submissionStageId = $submissionStageId;
     }
 
     public function getReviewerId(): int
@@ -87,10 +84,5 @@ class RCRCompletedReview
     public function getQuality()
     {
         return $this->quality;
-    }
-
-    public function getSubmissionStageId()
-    {
-        return $this->submissionStageId;
     }
 }

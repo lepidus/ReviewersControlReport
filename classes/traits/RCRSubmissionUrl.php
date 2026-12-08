@@ -11,7 +11,7 @@ trait RCRSubmissionUrl
      * workflow, which enforces its own access. Resolving the URL by the roles
      * of the user would cost several queries per listed review.
      */
-    public function getSubmissionWorkflowUrl($submissionId, $submissionStageId)
+    public function getSubmissionWorkflowUrl($submissionId)
     {
         $request = Application::get()->getRequest();
         $dispatcher = $request->getDispatcher();
