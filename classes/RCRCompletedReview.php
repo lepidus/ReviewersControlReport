@@ -51,11 +51,6 @@ class RCRCompletedReview
         return $this->submissionTitle;
     }
 
-    public function getPlainTextSubmissionTitle(): string
-    {
-        return html_entity_decode(strip_tags((string) $this->submissionTitle), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-    }
-
     public function getRound(): int
     {
         return $this->round;

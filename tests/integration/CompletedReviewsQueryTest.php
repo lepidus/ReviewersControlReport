@@ -238,6 +238,37 @@ class CompletedReviewsQueryTest extends ReviewersControlReportTestCase
         $this->assertEquals('Que Horas Ela Volta? A Family Drama', $completedReviews[0]->getSubmissionTitle());
     }
 
+    public function testTitleIsThePlainTextOfItsMarkup()
+    {
+        $submissionId = $this->createSubmission($this->contextId, 'The <i>Homo sapiens</i> &amp; &lt;script&gt; case');
+        $this->createReviewAssignment($submissionId, '2026-01-15 14:32:00');
+
+        $completedReviews = $this->dao->getCompletedReviews($this->contextId);
+
+        $this->assertSame('The Homo sapiens & <script> case', $completedReviews[0]->getSubmissionTitle());
+    }
+
+    public function testPrefixIsKeptAsThePlainTextItIs()
+    {
+        $this->givePublicationSetting($this->submissionOfContext, $this->locale, 'prefix', 'R&D <Lab>');
+        $this->createReviewAssignment($this->submissionOfContext, '2026-01-15 14:32:00');
+
+        $completedReviews = $this->dao->getCompletedReviews($this->contextId);
+
+        $this->assertSame('R&D <Lab> Central do Brasil', $completedReviews[0]->getSubmissionTitle());
+    }
+
+    public function testTitleEndingInAQuestionMarkInsideItsMarkupIsFollowedByTheSubtitleWithoutAColon()
+    {
+        $submissionId = $this->createSubmission($this->contextId, '<i>Que Horas Ela Volta?</i>');
+        $this->givePublicationSetting($submissionId, $this->locale, 'subtitle', '<b>A Family Drama</b>');
+        $this->createReviewAssignment($submissionId, '2026-01-15 14:32:00');
+
+        $completedReviews = $this->dao->getCompletedReviews($this->contextId);
+
+        $this->assertSame('Que Horas Ela Volta? A Family Drama', $completedReviews[0]->getSubmissionTitle());
+    }
+
     private function givePublicationSetting(int $submissionId, string $locale, string $settingName, string $value): void
     {
         $publicationId = DB::table('submissions')

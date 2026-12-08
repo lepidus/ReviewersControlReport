@@ -41,7 +41,7 @@ class RCRReviewsSummary
     {
         $titles = [];
         foreach ($this->completedReviews as $completedReview) {
-            $titles[] = '[' . $completedReview->getSubmissionId() . '] ' . $completedReview->getPlainTextSubmissionTitle();
+            $titles[] = '[' . $completedReview->getSubmissionId() . '] ' . $completedReview->getSubmissionTitle();
         }
 
         return $titles;

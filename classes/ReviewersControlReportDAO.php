@@ -272,7 +272,7 @@ class ReviewersControlReportDAO extends DAO
         foreach ($completedReviews as $completedReview) {
             $reviews[] = [
                 'submissionId' => (int) $completedReview->getSubmissionId(),
-                'title' => $completedReview->getPlainTextSubmissionTitle(),
+                'title' => $completedReview->getSubmissionTitle(),
                 'url' => $this->getSubmissionWorkflowUrl($completedReview->getSubmissionId()),
                 'dateCompleted' => date('Y-m-d', strtotime($completedReview->getDateCompleted())),
             ];
@@ -396,14 +396,20 @@ class ReviewersControlReportDAO extends DAO
             }
             $titleLocale = $this->getTitleLocale($localizedTitles, $currentLocale, $submissionLocales[$submissionId]);
             $prefix = $settings['prefix'][$titleLocale] ?? '';
-            $title = $prefix === ''
-                ? $localizedTitles[$titleLocale]
-                : htmlspecialchars($prefix) . ' ' . $localizedTitles[$titleLocale];
-            $subtitle = $settings['subtitle'][$titleLocale] ?? '';
+            $title = $this->plainText($localizedTitles[$titleLocale]);
+            if ($prefix !== '') {
+                $title = $prefix . ' ' . $title;
+            }
+            $subtitle = $this->plainText($settings['subtitle'][$titleLocale] ?? '');
             $titles[$submissionId] = $subtitle === '' ? $title : PKPString::concatTitleFields([$title, $subtitle]);
         }
 
         return $titles;
+    }
+
+    private function plainText(string $html): string
+    {
+        return htmlspecialchars_decode(strip_tags($html));
     }
 
     private function getTitleLocale(array $localizedTitles, string $currentLocale, ?string $submissionLocale): string

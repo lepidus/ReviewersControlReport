@@ -83,15 +83,15 @@ class ReviewsReportBuilderTest extends ReviewersControlReportTestCase
         $this->assertEquals('Anna Muylaert', $rows[1][3]);
     }
 
-    public function testSubmissionTitleIsWrittenAsPlainTextWithoutItsInlineMarkup()
+    public function testSubmissionTitleIsWrittenAsThePlainTextItIs()
     {
         $completedReviews = [
-            $this->createCompletedReview(11, ['submissionTitle' => 'The <i>Homo sapiens</i> &amp; &lt;script&gt; case']),
+            $this->createCompletedReview(11, ['submissionTitle' => 'Survival when p<0.05 in R&amp;D <i>cohorts</i>']),
         ];
 
         $rows = $this->builder->getRows($this->reviewersPersonalData, $completedReviews);
 
-        $this->assertEquals('The Homo sapiens & <script> case', $rows[0][1]);
+        $this->assertSame('Survival when p<0.05 in R&amp;D <i>cohorts</i>', $rows[0][1]);
     }
 
     public function testDatesAreWrittenAsPlainDatesInTheirOwnColumns()
