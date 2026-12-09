@@ -21,11 +21,6 @@ class ReviewersGridRow extends GridRow
         $this->canEditUsers = $canEditUsers;
     }
 
-    public function canEditUsers(): bool
-    {
-        return $this->canEditUsers;
-    }
-
     public function initialize($request, $template = null)
     {
         parent::initialize($request, $this->plugin->getTemplateResource('gridRow.tpl'));
