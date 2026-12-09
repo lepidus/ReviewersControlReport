@@ -15,9 +15,11 @@
 {if $row->hasReviews()}
 {capture assign=loadingMessage}{translate key="common.loading"}{/capture}
 {capture assign=failureMessage}{translate key="plugins.reports.reviewersControlReport.reviewsNotLoaded"}{/capture}
+{capture assign=reviewsScript}
 <script>
 	$(function() {ldelim}
-		var $row = $('#{$row_id}');
+		var rowId = '{$row_id|escape:"javascript"}';
+		var $row = $('#' + rowId);
 		var $reviews = $();
 		var isOpen = false;
 		var isLoading = false;
@@ -40,15 +42,36 @@
 			return statusRow($('<span role="alert"></span>').text('{$failureMessage|escape:"javascript"}'));
 		{rdelim}
 
+		function rowAbove() {ldelim}
+			var $controlRow = $('#' + rowId + '-control-row');
+			return $controlRow.length ? $controlRow : $row;
+		{rdelim}
+
 		function showInTheRow($newReviews) {ldelim}
-			var $controlRow = $('#{$row_id}-control-row');
 			$reviews.remove();
-			$reviews = $newReviews;
-			($controlRow.length ? $controlRow : $row).after($reviews);
+			$reviews = $newReviews.attr('data-reviews-of', rowId);
+			rowAbove().after($reviews);
 			$reviews.toggle(isOpen);
 		{rdelim}
 
-		$row.find('a.show_extras').on('click', function() {ldelim}
+		function followTheRow(observer) {ldelim}
+			if (!$.contains(document.documentElement, $row[0])) {ldelim}
+				$reviews.remove();
+				observer.disconnect();
+				return;
+			{rdelim}
+			var $rowAbove = rowAbove();
+			if ($reviews.length && $reviews.first().prev()[0] !== $rowAbove[0]) {ldelim}
+				$rowAbove.after($reviews);
+			{rdelim}
+		{rdelim}
+
+		$('[data-reviews-of="' + rowId + '"]').remove();
+		var rowsObserver = new MutationObserver(function() {ldelim}
+			followTheRow(rowsObserver);
+		{rdelim});
+		rowsObserver.observe($row.parent()[0], {ldelim}childList: true{rdelim});
+		$row.on('click', 'a.show_extras, a.hide_extras', function() {ldelim}
 			isOpen = !isOpen;
 			$(this).attr('aria-expanded', isOpen ? 'true' : 'false');
 			if (isLoaded || isLoading || !isOpen) {ldelim}
@@ -71,6 +94,7 @@
 		{rdelim});
 	{rdelim});
 </script>
+{/capture}
 {/if}
 
 <tr {if $rowId}id="{$row_id}" {/if} class="{$row_class}">
@@ -104,6 +128,7 @@
 					{/if}
 				{/if}
 				{$cells[$smarty.foreach.columnLoop.index]}
+				{if $row->hasReviews()}{$reviewsScript}{/if}
 				<div class="row_actions">
 					{if $row->getActions(PKP\controllers\grid\GridRow::GRID_ACTION_POSITION_ROW_LEFT)}
 						{foreach from=$row->getActions(PKP\controllers\grid\GridRow::GRID_ACTION_POSITION_ROW_LEFT) item=action}

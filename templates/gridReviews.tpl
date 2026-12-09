@@ -1,6 +1,6 @@
 <tr class="reviewersControlReport__reviewsHeader">
-	<th scope="col" colspan="{$columnsCount-2}">{translate key="plugins.reports.reviewersControlReport.field.submissionTitle"}</th>
-	<th scope="col" colspan="2">{translate key="plugins.reports.reviewersControlReport.field.dateCompleted"}</th>
+	<td role="columnheader" colspan="{$columnsCount-2}">{translate key="plugins.reports.reviewersControlReport.field.submissionTitle"}</td>
+	<td role="columnheader" colspan="2">{translate key="plugins.reports.reviewersControlReport.field.dateCompleted"}</td>
 </tr>
 {foreach from=$reviews item=review}
 	<tr class="reviewersControlReport__review">

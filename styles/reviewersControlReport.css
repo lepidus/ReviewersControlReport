@@ -96,7 +96,7 @@
 	display: none;
 }
 
-.pkp_controllers_grid .reviewersControlReport__reviewsHeader th {
+.pkp_controllers_grid .reviewersControlReport__reviewsHeader td {
 	padding-top: 0.5rem;
 	padding-bottom: 0.5rem;
 	border-top: 1px solid #ddd;
@@ -108,7 +108,7 @@
 	text-align: start;
 }
 
-.pkp_controllers_grid .reviewersControlReport__reviewsHeader th:first-child,
+.pkp_controllers_grid .reviewersControlReport__reviewsHeader td:first-child,
 .pkp_controllers_grid .reviewersControlReport__review td:first-child {
 	padding-left: 2rem;
 }
