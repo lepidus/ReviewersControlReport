@@ -31,7 +31,7 @@ class RCRSubmissionAccess
     public function withLinksItCanOpen(array $reviews): array
     {
         return array_map(
-            fn (array $review) => $this->canOpen($review['submissionId']) ? $review : [...$review, 'url' => ''],
+            fn (array $review) => $this->canOpen($review['submissionId']) ? $review : array_merge($review, ['url' => '']),
             $reviews
         );
     }
