@@ -33,7 +33,7 @@ trait RCRReviewerData
 
     public function getReviewerPersonalData($reviewerId): array
     {
-        $reviewer = Repo::user()->get((int) $reviewerId);
+        $reviewer = Repo::user()->get((int) $reviewerId, true);
 
         if (is_null($reviewer)) {
             return ['', '', '', ''];

@@ -71,6 +71,17 @@ class ReviewerDataForReportsTest extends ReviewersControlReportTestCase
         $this->assertEquals(['', '', '', ''], $form->getReviewerPersonalData(999999));
     }
 
+    public function testGetsPersonalDataOfADisabledReviewer()
+    {
+        $reviewer = Repo::user()->get($this->reviewerId);
+        Repo::user()->edit($reviewer, ['disabled' => true]);
+        $form = new ReviewersControlReportForm();
+
+        $reviewerPersonalData = $form->getReviewerPersonalData($this->reviewerId);
+
+        $this->assertEquals([$this->givenName . ' ' . $this->familyName, $this->email], array_slice($reviewerPersonalData, 0, 2));
+    }
+
     public function testGetsReviewerPersonalData()
     {
         $form = new ReviewersControlReportForm();
