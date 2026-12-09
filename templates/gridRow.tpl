@@ -71,6 +71,12 @@
 			followTheRow(rowsObserver);
 		{rdelim});
 		rowsObserver.observe($row.parent()[0], {ldelim}childList: true{rdelim});
+		$row.on('keydown', 'a.show_extras, a.hide_extras', function(event) {ldelim}
+			if (event.which === 32) {ldelim}
+				event.preventDefault();
+				$(this).trigger('click');
+			{rdelim}
+		{rdelim});
 		$row.on('click', 'a.show_extras, a.hide_extras', function() {ldelim}
 			isOpen = !isOpen;
 			$(this).attr('aria-expanded', isOpen ? 'true' : 'false');
