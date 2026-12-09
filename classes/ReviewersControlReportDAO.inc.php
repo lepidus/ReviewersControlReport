@@ -11,7 +11,6 @@ import('plugins.generic.reviewersControlReport.classes.RCRReviewersFilter');
 
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Query\Builder;
-use Illuminate\Support\Collection;
 
 /** @class */
 class ReviewersControlReportDAO extends DAO
@@ -24,14 +23,6 @@ class ReviewersControlReportDAO extends DAO
         AND ra.date_completed IS NOT NULL
         AND ra.declined = 0
         AND ra.cancelled = 0';
-
-    public $userDao;
-
-    public function __construct()
-    {
-        parent::__construct();
-        $this->userDao = DAORegistry::getDAO('UserDAO');
-    }
 
     public function getReviewersIds($journalId)
     {

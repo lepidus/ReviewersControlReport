@@ -1,6 +1,5 @@
 <?php
 
-import('lib.pkp.classes.controllers.grid.GridCategoryRow');
 import('lib.pkp.classes.linkAction.request.AjaxModal');
 
 class ReviewersGridRow extends GridRow

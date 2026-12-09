@@ -19,9 +19,6 @@ msgstr "Reviewers Control Report"
 msgid "plugins.reports.reviewersControlReport.description"
 msgstr "Generates a control report for editors to manage reviewers."
 
-msgid "plugins.reports.reviewersControlReport.NoReviewers"
-msgstr "No reviewers found."
-
 msgid "plugins.reports.reviewersControlReport.field.email"
 msgstr "Email"
 

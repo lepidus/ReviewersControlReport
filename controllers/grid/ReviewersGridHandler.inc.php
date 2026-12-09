@@ -20,7 +20,6 @@ class ReviewersGridHandler extends GridHandler
             array(ROLE_ID_SITE_ADMIN, ROLE_ID_MANAGER, ROLE_ID_SUB_EDITOR),
             array(
                 'fetchGrid',
-                'fetchCategory',
                 'fetchRow',
                 'fetchReviews',
             )
