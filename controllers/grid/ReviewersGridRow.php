@@ -19,15 +19,6 @@ class ReviewersGridRow extends GridRow
         $this->canEditUsers = $canEditUsers;
     }
 
-    /**
-     * The user page sits under the journal settings, so the row offers the
-     * action only to those who may open them.
-     */
-    public function canEditUsers(): bool
-    {
-        return $this->canEditUsers;
-    }
-
     public function initialize($request, $template = null)
     {
         parent::initialize($request, $this->getPlugin()->getTemplateResource('gridRow.tpl'));
