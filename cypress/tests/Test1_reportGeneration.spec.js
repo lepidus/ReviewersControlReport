@@ -128,6 +128,14 @@ describe('Reviewers Control Report - Report generation', function() {
 		cy.then(() => expect(reviewRequests).to.equal(1));
 	});
 
+	it('Opens the reviews of a reviewer with the space key', function() {
+		cy.contains('#reviewersReportGridContainer tr.gridRow', 'Paul Hudson').as('reviewerRow');
+
+		cy.get('@reviewerRow').within(() => cy.get('a.show_extras').focus().trigger('keydown', {key: ' ', keyCode: 32, which: 32}));
+		cy.contains('.reviewersControlReport__review', 'Developing efficacy beliefs').should('be.visible');
+		cy.get('@reviewerRow').within(() => cy.get('a.hide_extras').should('have.attr', 'aria-expanded', 'true'));
+	});
+
 	it('Shows that the reviews of a reviewer are loading', function() {
 		let pendingReviews;
 		cy.contains('#reviewersReportGridContainer tr.gridRow', 'Paul Hudson').as('reviewerRow');
