@@ -451,7 +451,10 @@ class ReviewersControlReportDAO extends DAO
             $title = $prefix === ''
                 ? $localizedTitles[$titleLocale]
                 : $prefix . ' ' . $localizedTitles[$titleLocale];
-            $subtitle = $settings['subtitle'][$titleLocale] ?? '';
+            $localizedSubtitles = $settings['subtitle'] ?? [];
+            $subtitle = empty($localizedSubtitles)
+                ? ''
+                : $localizedSubtitles[$this->getTitleLocale($localizedSubtitles, $currentLocale, $submissionLocales[$submissionId])];
             $titles[$submissionId] = $subtitle === '' ? $title : PKPString::concatTitleFields([$title, $subtitle]);
         }
 

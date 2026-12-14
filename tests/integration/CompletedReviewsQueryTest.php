@@ -174,6 +174,16 @@ class CompletedReviewsQueryTest extends DatabaseTestCase
         $this->assertEquals('Central do Brasil: A Road Movie', $completedReviews[0]->getSubmissionTitle());
     }
 
+    public function testTitleIsFollowedByTheSubtitleOfAnotherLanguageWhenItsOwnLanguageHasNone()
+    {
+        $this->givePublicationSetting($this->submissionOfContext, 'fr_CA', 'subtitle', 'Un road movie');
+        $this->createReviewAssignment($this->submissionOfContext, '2026-01-15 14:32:00');
+
+        $completedReviews = $this->dao->getCompletedReviews($this->contextId);
+
+        $this->assertEquals('Central do Brasil: Un road movie', $completedReviews[0]->getSubmissionTitle());
+    }
+
     public function testTitleEndingInAQuestionMarkIsFollowedByTheSubtitleWithoutAColon()
     {
         $submissionId = $this->createSubmission($this->contextId, 'Que Horas Ela Volta?');
