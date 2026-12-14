@@ -13,6 +13,12 @@
         {translate key="plugins.reports.reviewersControlReport.displayName"}
     </h1>
 
+    {if $hiddenReviewsNotice}
+        <div class="pkp_notification">
+            {include file="controllers/notification/inPlaceNotificationContent.tpl" notificationId="reviewersControlReportHiddenReviews" notificationStyleClass="notifyWarning" notificationContents=$hiddenReviewsNotice|escape}
+        </div>
+    {/if}
+
     <div class="app__contentPanel reviewersControlReport__panel">
         <h2 class="text-2xl-bold">{translate key="plugins.reports.reviewersControlReport.generateReport"}</h2>
         <p>{translate key="plugins.reports.reviewersControlReport.generateReport.description"}</p>

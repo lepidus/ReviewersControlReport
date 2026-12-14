@@ -139,3 +139,6 @@ msgstr "Ocultar avaliadores sem avaliações concluídas"
 
 msgid "plugins.reports.reviewersControlReport.field.reviewerName"
 msgstr "Avaliador"
+
+msgid "plugins.reports.reviewersControlReport.reviewsOfAuthoredSubmissionsHidden"
+msgstr "Avaliações de submissões das quais você é autor estão ocultas."

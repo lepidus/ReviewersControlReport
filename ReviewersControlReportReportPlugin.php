@@ -2,6 +2,7 @@
 
 namespace APP\plugins\generic\reviewersControlReport;
 
+use APP\plugins\generic\reviewersControlReport\classes\ReviewersControlReportDAO;
 use APP\plugins\generic\reviewersControlReport\classes\ReviewersControlReportForm;
 use APP\template\TemplateManager;
 use PKP\config\Config;
@@ -79,12 +80,24 @@ class ReviewersControlReportReportPlugin extends ReportPlugin
                 ],
             ],
             'pageTitle' => __('plugins.reports.reviewersControlReport.displayName'),
+            'hiddenReviewsNotice' => $this->getHiddenReviewsNotice($request),
             'reportTypes' => [
                 ReviewersControlReportForm::REPORT_TYPE_REVIEWERS => __('plugins.reports.reviewersControlReport.reportType.reviewers'),
                 ReviewersControlReportForm::REPORT_TYPE_REVIEWS => __('plugins.reports.reviewersControlReport.reportType.reviews'),
             ],
         ]);
         $form->display($request);
+    }
+
+    public function getHiddenReviewsNotice($request): string
+    {
+        $contextId = (int) $request->getContext()->getId();
+        $reviewersControlReportDAO = new ReviewersControlReportDAO();
+        $hiddenSubmissionIds = $reviewersControlReportDAO->getSubmissionIdsHiddenFrom($request->getUser(), $contextId);
+
+        return $reviewersControlReportDAO->hasCompletedReviewsOf($contextId, $hiddenSubmissionIds)
+            ? __('plugins.reports.reviewersControlReport.reviewsOfAuthoredSubmissionsHidden')
+            : '';
     }
 
     /**

@@ -94,23 +94,37 @@ class ReviewersControlReportForm extends Form
 
     public function generateReport($request): void
     {
-        $contextId = $request->getContext()->getId();
-        $reviewersDao = new ReviewersControlReportDAO();
-        $completedReviews = $reviewersDao->getCompletedReviews($contextId, $this->getDateInterval());
-        $reviewersPersonalData = $this->isReviewsReport()
-            ? $this->getReviewersPersonalDataOfReviews($completedReviews)
-            : $this->getReviewersPersonalData($reviewersDao->getReviewersIds($contextId));
-        $reportBuilder = $this->getReportBuilder();
+        $reportRows = $this->getReportRows($request);
 
         $this->emitHttpHeaders();
         $csvWriter = new RCRCsvWriter();
         $csvFile = fopen('php://output', 'wt');
         $csvWriter->startFile($csvFile);
-        $csvWriter->writeRow($csvFile, $reportBuilder->getColumns());
-        foreach ($reportBuilder->getRows($reviewersPersonalData, $completedReviews) as $row) {
+        foreach ($reportRows as $row) {
             $csvWriter->writeRow($csvFile, $row);
         }
         fclose($csvFile);
+    }
+
+    public function getReportRows($request): array
+    {
+        $contextId = $request->getContext()->getId();
+        $reviewersDao = new ReviewersControlReportDAO();
+        $completedReviews = $reviewersDao->getCompletedReviews(
+            $contextId,
+            $this->getDateInterval(),
+            null,
+            $reviewersDao->getSubmissionIdsHiddenFrom($request->getUser(), $contextId)
+        );
+        $reviewersPersonalData = $this->isReviewsReport()
+            ? $this->getReviewersPersonalDataOfReviews($completedReviews)
+            : $this->getReviewersPersonalData($reviewersDao->getReviewersIds($contextId));
+        $reportBuilder = $this->getReportBuilder();
+
+        return [
+            $reportBuilder->getColumns(),
+            ...$reportBuilder->getRows($reviewersPersonalData, $completedReviews),
+        ];
     }
 
     private function isValidDateInput($date): bool

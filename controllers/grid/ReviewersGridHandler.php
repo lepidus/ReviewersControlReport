@@ -19,6 +19,7 @@ class ReviewersGridHandler extends GridHandler
     private $contextId;
     private ReviewersControlReportPlugin $plugin;
     private ?RCRSubmissionAccess $submissionAccess = null;
+    private ?array $hiddenSubmissionIds = null;
 
     public function __construct(ReviewersControlReportPlugin $plugin)
     {
@@ -80,7 +81,8 @@ class ReviewersGridHandler extends GridHandler
         return (new ReviewersControlReportDAO())->getReviewersPage(
             $this->getContextId(),
             $this->getGridRangeInfo($request, $this->getId()),
-            $this->createFilter((array) $filter)
+            $this->createFilter((array) $filter),
+            $this->getSubmissionIdsHiddenFromCurrentUser()
         );
     }
 
@@ -156,7 +158,8 @@ class ReviewersGridHandler extends GridHandler
         $completedReviews = $reviewersControlReportDAO->getCompletedReviews(
             (int) $this->getContextId(),
             null,
-            (int) ($args['reviewerId'] ?? 0)
+            (int) ($args['reviewerId'] ?? 0),
+            $this->getSubmissionIdsHiddenFromCurrentUser()
         );
         $reviews = $this->getSubmissionAccessOfCurrentUser()->withLinksItCanOpen(
             $reviewersControlReportDAO->getReviewsOfTheGrid($completedReviews)
@@ -168,6 +171,16 @@ class ReviewersGridHandler extends GridHandler
             'columnsCount' => $this->getColumnsCount('indent'),
         ]);
         return new JSONMessage(true, $templateManager->fetch($this->plugin->getTemplateResource('gridReviews.tpl')));
+    }
+
+    public function getSubmissionIdsHiddenFromCurrentUser(): array
+    {
+        $this->hiddenSubmissionIds ??= (new ReviewersControlReportDAO())->getSubmissionIdsHiddenFrom(
+            Application::get()->getRequest()->getUser(),
+            (int) $this->getContextId()
+        );
+
+        return $this->hiddenSubmissionIds;
     }
 
     public function getSubmissionAccessOfCurrentUser(): RCRSubmissionAccess

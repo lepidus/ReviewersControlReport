@@ -74,6 +74,12 @@ trait RCRReportFixtures
         return $userGroup->id;
     }
 
+    protected function assignUserToSubmission(int $userId, int $submissionId, int $roleId, int $contextId): void
+    {
+        $userGroupId = $this->giveUserTheRole($userId, $roleId, $contextId);
+        Repo::stageAssignment()->build($submissionId, $userGroupId, $userId);
+    }
+
     protected function createSubmission(int $contextId, string $title, ?string $locale = null): int
     {
         $locale ??= $this->fixtureLocale;

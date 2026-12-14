@@ -7,6 +7,7 @@ use APP\plugins\generic\reviewersControlReport\controllers\grid\ReviewersGridHan
 use APP\plugins\generic\reviewersControlReport\ReviewersControlReportPlugin;
 use Illuminate\Support\Facades\DB;
 use PKP\core\Registry;
+use PKP\db\DBResultRange;
 use PKP\security\authorization\UserRolesRequiredPolicy;
 use PKP\security\Role;
 use PKP\userGroup\UserGroup;
@@ -85,6 +86,47 @@ class ReviewersGridAuthorizationTest extends ReviewersControlReportTestCase
         $this->assertStringContainsString('>Abril Despedaçado</td>', $html);
     }
 
+    public function testFetchedReviewsLeaveOutTheSubmissionsTheSectionEditorAuthors()
+    {
+        $reviewerId = $this->createUser(['userName' => 'rcr' . uniqid()]);
+        $editedSubmissionId = $this->createSubmission($this->contextId, 'Central do Brasil');
+        $authoredSubmissionId = $this->createSubmission($this->contextId, 'Aquarius');
+        $this->createCompletedReview($editedSubmissionId, $reviewerId, '2026-01-15 14:32:00');
+        $this->createCompletedReview($authoredSubmissionId, $reviewerId, '2026-02-15 14:32:00');
+
+        $handler = $this->handlerAuthorizedAs(Role::ROLE_ID_SUB_EDITOR, [$editedSubmissionId], [$authoredSubmissionId]);
+        $html = $handler->fetchReviews(['reviewerId' => $reviewerId], Application::get()->getRequest())->getContent();
+
+        $this->assertStringContainsString('Central do Brasil', $html);
+        $this->assertStringNotContainsString('Aquarius', $html);
+    }
+
+    public function testGridOfTheSectionEditorLeavesOutTheReviewsOfTheSubmissionsTheyAuthor()
+    {
+        $reviewerId = $this->createUser(['userName' => 'rcr' . uniqid()]);
+        $this->giveUserTheRole($reviewerId, Role::ROLE_ID_REVIEWER, $this->contextId);
+        $editedSubmissionId = $this->createSubmission($this->contextId, 'Central do Brasil');
+        $authoredSubmissionId = $this->createSubmission($this->contextId, 'Aquarius');
+        $this->createCompletedReview($editedSubmissionId, $reviewerId, '2026-01-15 14:32:00');
+        $this->createCompletedReview($authoredSubmissionId, $reviewerId, '2026-02-15 14:32:00');
+
+        $handler = $this->handlerAuthorizedAs(Role::ROLE_ID_SUB_EDITOR, [$editedSubmissionId], [$authoredSubmissionId]);
+        $loadData = new ReflectionMethod($handler, 'loadData');
+        $loadData->setAccessible(true);
+        $reviewers = $loadData->invoke($handler, Application::get()->getRequest(), [])->toArray();
+
+        $this->assertSame(1, $reviewers[$reviewerId]->getTotalReviewedSubmissions());
+    }
+
+    public function testGridOfManagersWhoAuthorKeepsEveryReview()
+    {
+        $authoredSubmissionId = $this->createSubmission($this->contextId, 'Aquarius');
+
+        $handler = $this->handlerAuthorizedAs(Role::ROLE_ID_MANAGER, [], [$authoredSubmissionId]);
+
+        $this->assertSame([], $handler->getSubmissionIdsHiddenFromCurrentUser());
+    }
+
     public function testUndeclaredOperationsAreDeniedToManagers()
     {
         $this->assertFalse($this->authorizeAs(Role::ROLE_ID_MANAGER, 'enable'));
@@ -150,12 +192,15 @@ class ReviewersGridAuthorizationTest extends ReviewersControlReportTestCase
         return $this->handlerAuthorizedAs($roleId, $assignedSubmissionIds)->getSubmissionAccessOfCurrentUser();
     }
 
-    private function handlerAuthorizedAs(int $roleId, array $assignedSubmissionIds = []): ReviewersGridHandler
+    private function handlerAuthorizedAs(int $roleId, array $assignedSubmissionIds = [], array $authoredSubmissionIds = []): ReviewersGridHandler
     {
         $userId = $this->createUser(['userName' => 'walter.salles.' . $roleId]);
         $userGroupId = $this->giveUserTheRole($userId, $roleId, $this->contextId);
         foreach ($assignedSubmissionIds as $submissionId) {
             Repo::stageAssignment()->build($submissionId, $userGroupId, $userId);
+        }
+        foreach ($authoredSubmissionIds as $submissionId) {
+            $this->assignUserToSubmission($userId, $submissionId, Role::ROLE_ID_AUTHOR, $this->contextId);
         }
         $handler = $this->createGridHandler();
         $this->authorizeHandler($handler, $userId, $roleId, 'fetchGrid');
@@ -183,7 +228,12 @@ class ReviewersGridAuthorizationTest extends ReviewersControlReportTestCase
         $plugin->method('getTemplateResource')
             ->willReturnCallback(fn (string $template) => 'file:' . dirname(__DIR__, 2) . '/templates/' . $template);
 
-        return new ReviewersGridHandler($plugin);
+        return new class ($plugin) extends ReviewersGridHandler {
+            public function getGridRangeInfo($request, $rangeName, $contextData = null)
+            {
+                return new DBResultRange(10, 1);
+            }
+        };
     }
 
     private function authorizeHandler(ReviewersGridHandler $handler, int $userId, int $roleId, string $operation): bool

@@ -41,6 +41,11 @@ El archivo se nombra según el informe y el período que abarca, por ejemplo
 
 Solo se informan las revisiones de la revista actual.
 
+Los editores/as de sección no ven las revisiones de los envíos de los que son
+autores/as: esas revisiones quedan fuera de la lista, de los totales, de los
+promedios y de ambos informes, y la página lo indica. Los editores/as, gestores/as
+de la revista y administradores/as del sitio ven todas las revisiones.
+
 ## Créditos
 Este módulo fue patrocinado por las revistas [Encontros Bibli](https://periodicos.ufsc.br/index.php/eb/), de la Universidade Federal de Santa Catarina (UFSC), y [Revista Evidência](https://periodicos.unoesc.edu.br/evidencia), de la Universidade do Oeste de Santa Catarina (Unoesc).
 

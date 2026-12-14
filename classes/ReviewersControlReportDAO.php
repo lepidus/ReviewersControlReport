@@ -12,6 +12,7 @@ use PKP\db\DBResultRange;
 use PKP\facades\Locale;
 use PKP\security\Role;
 use PKP\user\Collector as UserCollector;
+use PKP\user\User;
 
 class ReviewersControlReportDAO
 {
@@ -31,17 +32,17 @@ class ReviewersControlReportDAO
     /**
      * One page of reviewers, in the iterator the grid pages through.
      */
-    public function getReviewersPage(int $contextId, DBResultRange $dbResultRange, ?RCRReviewersFilter $filter = null): VirtualArrayIterator
+    public function getReviewersPage(int $contextId, DBResultRange $dbResultRange, ?RCRReviewersFilter $filter = null, array $hiddenSubmissionIds = []): VirtualArrayIterator
     {
         $filter ??= RCRReviewersFilter::fromValues(null, null);
-        $query = $this->filteredReviewersOfContext($contextId, $filter);
+        $query = $this->filteredReviewersOfContext($contextId, $filter, $hiddenSubmissionIds);
         $totalCount = (clone $query)->count();
 
         $this->boundRange($dbResultRange);
         $count = $dbResultRange->getCount();
         $page = $dbResultRange->getPage();
         $offset = max(0, (int) $dbResultRange->getOffset()) + ($page - 1) * $count;
-        $rows = $this->orderReviewers($query, $contextId, $filter)
+        $rows = $this->orderReviewers($query, $contextId, $filter, $hiddenSubmissionIds)
             ->limit($count)
             ->offset($offset)
             ->get(['u.user_id', 'totals.completed_reviews', 'totals.quality_average']);
@@ -80,12 +81,12 @@ class ReviewersControlReportDAO
         return is_numeric($value) && (int) $value >= 1 ? (int) $value : $default;
     }
 
-    protected function filteredReviewersOfContext(int $contextId, RCRReviewersFilter $filter): Builder
+    protected function filteredReviewersOfContext(int $contextId, RCRReviewersFilter $filter, array $hiddenSubmissionIds = []): Builder
     {
         $query = $this->searchReviewers($this->reviewersOfContext($contextId), $filter->getSearchWords());
         if ($filter->isWithCompletedReviewsOnly()) {
             $query->addWhereExistsQuery(
-                $this->completedReviewsOfContext($contextId)->whereColumn('ra.reviewer_id', 'u.user_id')
+                $this->completedReviewsOfContext($contextId, $hiddenSubmissionIds)->whereColumn('ra.reviewer_id', 'u.user_id')
             );
         }
 
@@ -122,10 +123,10 @@ class ReviewersControlReportDAO
         return $query;
     }
 
-    protected function orderReviewers(Builder $query, int $contextId, RCRReviewersFilter $filter): Builder
+    protected function orderReviewers(Builder $query, int $contextId, RCRReviewersFilter $filter, array $hiddenSubmissionIds = []): Builder
     {
         $direction = $filter->getDirection();
-        $query->leftJoinSub($this->totalsOfContext($contextId), 'totals', 'totals.reviewer_id', '=', 'u.user_id');
+        $query->leftJoinSub($this->totalsOfContext($contextId, $hiddenSubmissionIds), 'totals', 'totals.reviewer_id', '=', 'u.user_id');
 
         switch ($filter->getOrderBy()) {
             case RCRReviewersFilter::ORDER_BY_EMAIL:
@@ -203,9 +204,9 @@ class ReviewersControlReportDAO
         return "NULLIF({$alias}.setting_value, '')";
     }
 
-    private function totalsOfContext(int $contextId): Builder
+    private function totalsOfContext(int $contextId, array $hiddenSubmissionIds): Builder
     {
-        return $this->completedReviewsOfContext($contextId)
+        return $this->completedReviewsOfContext($contextId, $hiddenSubmissionIds)
             ->groupBy('ra.reviewer_id')
             ->select([
                 'ra.reviewer_id',
@@ -288,6 +289,38 @@ class ReviewersControlReportDAO
         );
     }
 
+    public function getSubmissionIdsHiddenFrom(User $user, int $contextId): array
+    {
+        $seesEveryReview = $user->hasRole([Role::ROLE_ID_MANAGER], $contextId)
+            || $user->hasRole([Role::ROLE_ID_SITE_ADMIN], Application::SITE_CONTEXT_ID);
+        if ($seesEveryReview) {
+            return [];
+        }
+
+        return DB::table('stage_assignments as sa')
+            ->join('submissions as s', 's.submission_id', '=', 'sa.submission_id')
+            ->join('user_groups as ug', 'ug.user_group_id', '=', 'sa.user_group_id')
+            ->where('s.context_id', $contextId)
+            ->where('sa.user_id', (int) $user->getId())
+            ->where('ug.role_id', Role::ROLE_ID_AUTHOR)
+            ->distinct()
+            ->orderBy('sa.submission_id')
+            ->pluck('sa.submission_id')
+            ->map(fn ($submissionId) => (int) $submissionId)
+            ->all();
+    }
+
+    public function hasCompletedReviewsOf(int $contextId, array $submissionIds): bool
+    {
+        if (empty($submissionIds)) {
+            return false;
+        }
+
+        return $this->completedReviewsOfContext($contextId)
+            ->whereIn('ra.submission_id', array_map(intval(...), $submissionIds))
+            ->exists();
+    }
+
     public function getAssignedSubmissionIds(int $userId, int $contextId): array
     {
         return DB::table('stage_assignments as sa')
@@ -312,9 +345,9 @@ class ReviewersControlReportDAO
      *
      * @return list<RCRCompletedReview>
      */
-    public function getCompletedReviews(int $contextId, ?RCRClosedDateInterval $interval = null, ?int $reviewerId = null): array
+    public function getCompletedReviews(int $contextId, ?RCRClosedDateInterval $interval = null, ?int $reviewerId = null, array $hiddenSubmissionIds = []): array
     {
-        $query = $this->completedReviewsOfContext($contextId)
+        $query = $this->completedReviewsOfContext($contextId, $hiddenSubmissionIds)
             ->select([
                 'ra.reviewer_id',
                 'ra.submission_id',
@@ -360,14 +393,15 @@ class ReviewersControlReportDAO
         return $completedReviews;
     }
 
-    private function completedReviewsOfContext(int $contextId): Builder
+    private function completedReviewsOfContext(int $contextId, array $hiddenSubmissionIds = []): Builder
     {
         return DB::table('review_assignments as ra')
             ->join('submissions as s', 's.submission_id', '=', 'ra.submission_id')
             ->where('s.context_id', $contextId)
             ->whereNotNull('ra.date_completed')
             ->where('ra.declined', 0)
-            ->where('ra.cancelled', 0);
+            ->where('ra.cancelled', 0)
+            ->whereNotIn('ra.submission_id', array_map(intval(...), $hiddenSubmissionIds));
     }
 
     /**

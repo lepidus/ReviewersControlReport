@@ -41,6 +41,11 @@ The file is named after the report and the period it covers, for example
 
 Only reviews of the current journal are reported.
 
+Section editors do not see the reviews of submissions they are an author of: those
+reviews are left out of the list, the totals, the averages and both reports, and
+the page tells them so. Journal editors, journal managers and site
+administrators see every review.
+
 ## Credits
 This plugin was sponsored by the journals [Encontros Bibli](https://periodicos.ufsc.br/index.php/eb/), from Universidade Federal de Santa Catarina (UFSC) and [Revista Evidência](https://periodicos.unoesc.edu.br/evidencia), from Universidade do Oeste de Santa Catarina (Unoesc).
 
