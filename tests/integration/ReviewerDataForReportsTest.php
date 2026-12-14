@@ -164,4 +164,52 @@ class ReviewerDataForReportsTest extends ReviewersControlReportTestCase
         $this->assertCount(1, $firstPage->toArray());
         $this->assertGreaterThanOrEqual(1, $firstPage->getCount());
     }
+
+    public function testReviewerWhoseRoleEndedIsLeftOutOfTheGridAndTheReport()
+    {
+        $this->giveTheReviewerTheRoleBetween('2025-01-01 00:00:00', '2025-12-31 00:00:00');
+
+        $this->assertSame([], $this->reviewerIdsOfTheGrid());
+        $this->assertSame([], (new ReviewersControlReportDAO())->getReviewersIds($this->contextId));
+    }
+
+    public function testReviewerWhoseRoleStartsLaterIsLeftOutOfTheGridAndTheReport()
+    {
+        $this->giveTheReviewerTheRoleBetween('2099-01-01 00:00:00', null);
+
+        $this->assertSame([], $this->reviewerIdsOfTheGrid());
+        $this->assertSame([], (new ReviewersControlReportDAO())->getReviewersIds($this->contextId));
+    }
+
+    public function testReviewerWhoseRoleEndsLaterRemainsInTheGridAndTheReport()
+    {
+        $this->giveTheReviewerTheRoleBetween('2025-01-01 00:00:00', '2099-12-31 00:00:00');
+
+        $this->assertSame([$this->reviewerId], $this->reviewerIdsOfTheGrid());
+        $this->assertSame([$this->reviewerId], (new ReviewersControlReportDAO())->getReviewersIds($this->contextId));
+    }
+
+    public function testDisabledReviewerWhoseRoleEndedIsLeftOutOfTheReport()
+    {
+        Repo::user()->edit(Repo::user()->get($this->reviewerId), ['disabled' => true]);
+        $this->giveTheReviewerTheRoleBetween('2025-01-01 00:00:00', '2025-12-31 00:00:00');
+
+        $this->assertSame([], (new ReviewersControlReportDAO())->getReviewersIds($this->contextId));
+    }
+
+    private function giveTheReviewerTheRoleBetween(string $dateStart, ?string $dateEnd): void
+    {
+        $userGroupId = $this->giveUserTheRole($this->reviewerId, Role::ROLE_ID_REVIEWER, $this->contextId);
+        DB::table('user_user_groups')
+            ->where('user_id', $this->reviewerId)
+            ->where('user_group_id', $userGroupId)
+            ->update(['date_start' => $dateStart, 'date_end' => $dateEnd]);
+    }
+
+    private function reviewerIdsOfTheGrid(): array
+    {
+        $reviewers = (new ReviewersControlReportDAO())->getReviewersPage($this->contextId, new DBResultRange(10, 1));
+
+        return array_map(fn ($reviewer) => $reviewer->getId(), array_values($reviewers->toArray()));
+    }
 }

@@ -6,6 +6,7 @@ use APP\core\Application;
 use APP\facades\Repo;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use PKP\core\Core;
 use PKP\core\VirtualArrayIterator;
 use PKP\core\PKPString;
 use PKP\db\DBResultRange;
@@ -21,11 +22,10 @@ class ReviewersControlReportDAO
 
     public function getReviewersIds(int $contextId): array
     {
-        return Repo::user()->getCollector()
-            ->filterByContextIds([$contextId])
-            ->filterByRoleIds([Role::ROLE_ID_REVIEWER])
-            ->filterByStatus(UserCollector::STATUS_ALL)
-            ->getIds()
+        return $this->reviewersOfContext($contextId)
+            ->orderBy('u.user_id')
+            ->pluck('u.user_id')
+            ->map(fn ($userId) => (int) $userId)
             ->all();
     }
 
@@ -102,6 +102,8 @@ class ReviewersControlReportDAO
                     ->whereColumn('uug.user_id', 'u.user_id')
                     ->where('ug.role_id', Role::ROLE_ID_REVIEWER)
                     ->where('ug.context_id', $contextId)
+                    ->where(fn (Builder $query) => $query->where('uug.date_start', '<=', Core::getCurrentDate())->orWhereNull('uug.date_start'))
+                    ->where(fn (Builder $query) => $query->where('uug.date_end', '>', Core::getCurrentDate())->orWhereNull('uug.date_end'))
             );
     }
 
