@@ -138,3 +138,6 @@ msgstr "Hide reviewers without completed reviews"
 
 msgid "plugins.reports.reviewersControlReport.field.reviewerName"
 msgstr "Reviewer"
+
+msgid "plugins.reports.reviewersControlReport.reviewsOfAuthoredSubmissionsHidden"
+msgstr "Reviews of submissions you are an author of are hidden."

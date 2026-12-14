@@ -39,6 +39,11 @@ O arquivo é nomeado conforme o relatório e o período que ele cobre, por exemp
 
 Somente as avaliações do periódico atual entram no relatório.
 
+Editores de seção não veem as avaliações das submissões das quais são autores:
+essas avaliações ficam fora da lista, dos totais, das médias e dos dois
+relatórios, e a página avisa isso. Editores, gerentes da revista e
+administradores do site veem todas as avaliações.
+
 ## Créditos
 Este plugin foi patrocinado pelas revistas [Encontros Bibli](https://periodicos.ufsc.br/index.php/eb/), da Universidade Federal de Santa Catarina (UFSC), e [Revista Evidência](https://periodicos.unoesc.edu.br/evidencia), da Universidade do Oeste de Santa Catarina (Unoesc).
 
