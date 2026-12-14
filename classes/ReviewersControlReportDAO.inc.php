@@ -256,6 +256,9 @@ class ReviewersControlReportDAO extends DAO
         $reviewers = [];
         foreach ($reviewerIds as $reviewerId) {
             $reviewerUser = $this->getReviewerUser($reviewerId);
+            if ($reviewerUser === null) {
+                continue;
+            }
             $reviewerTotals = $totals[$reviewerId] ?? RCRReviewerTotals::withoutReviews();
             $reviewers[$reviewerId] = new RCRReviewerDTO(
                 $reviewerUser->getId(),
