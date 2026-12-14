@@ -455,7 +455,10 @@ class ReviewersControlReportDAO
             if ($prefix !== '') {
                 $title = $prefix . ' ' . $title;
             }
-            $subtitle = $this->plainText($settings['subtitle'][$titleLocale] ?? '');
+            $localizedSubtitles = $settings['subtitle'] ?? [];
+            $subtitle = empty($localizedSubtitles)
+                ? ''
+                : $this->plainText($localizedSubtitles[$this->getTitleLocale($localizedSubtitles, $currentLocale, $submissionLocales[$submissionId])]);
             $titles[$submissionId] = $subtitle === '' ? $title : PKPString::concatTitleFields([$title, $subtitle]);
         }
 
