@@ -54,15 +54,20 @@ class ReviewersControlReportDAO
             }
         }
         $reviewerIds = $rows->pluck('user_id')->map(fn ($userId) => (int) $userId)->all();
-        $reviewerUsers = Repo::user()->getCollector()
-            ->filterByUserIds($reviewerIds)
-            ->filterByStatus(UserCollector::STATUS_ALL)
-            ->getMany()
-            ->keyBy(fn ($reviewerUser) => (int) $reviewerUser->getId())
-            ->all();
-        $orderedUsers = array_map(fn (int $reviewerId) => $reviewerUsers[$reviewerId], $reviewerIds);
+        $reviewerUsers = $this->getUsersById($reviewerIds);
+        $orderedUsers = array_values(array_filter(array_map(fn (int $reviewerId) => $reviewerUsers[$reviewerId] ?? null, $reviewerIds)));
 
         return new VirtualArrayIterator($this->createReviewers($orderedUsers, $totals), $totalCount, $page, $count);
+    }
+
+    protected function getUsersById(array $userIds): array
+    {
+        return Repo::user()->getCollector()
+            ->filterByUserIds($userIds)
+            ->filterByStatus(UserCollector::STATUS_ALL)
+            ->getMany()
+            ->keyBy(fn ($user) => (int) $user->getId())
+            ->all();
     }
 
     public function boundRange(DBResultRange $dbResultRange): DBResultRange
