@@ -289,6 +289,33 @@ class ReviewersPageQueryTest extends ReviewersControlReportTestCase
             array_map(fn ($reviewer) => $reviewer->getId(), array_values($reviewers->toArray()))
         );
     }
+
+    public function testReviewerWhoDisappearsWhileThePageLoadsIsLeftOutOfIt()
+    {
+        $dao = new ReviewersControlReportDAOMissingUsers([$this->marieta]);
+
+        $reviewers = $dao->getReviewersPage($this->contextId, new DBResultRange(10, 1));
+
+        $this->assertSame(
+            [$this->fernanda, $this->selton],
+            array_map(fn ($reviewer) => $reviewer->getId(), array_values($reviewers->toArray()))
+        );
+    }
+}
+
+class ReviewersControlReportDAOMissingUsers extends ReviewersControlReportDAO
+{
+    private array $missingUserIds;
+
+    public function __construct(array $missingUserIds)
+    {
+        $this->missingUserIds = $missingUserIds;
+    }
+
+    protected function getUsersById(array $userIds): array
+    {
+        return array_diff_key(parent::getUsersById($userIds), array_flip($this->missingUserIds));
+    }
 }
 
 class ReviewersControlReportDAOWithQueries extends ReviewersControlReportDAO
