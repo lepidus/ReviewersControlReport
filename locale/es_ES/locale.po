@@ -132,3 +132,6 @@ msgstr "Ocultar revisores sin revisiones completadas"
 
 msgid "plugins.reports.reviewersControlReport.field.reviewerName"
 msgstr "Revisor"
+
+msgid "plugins.reports.reviewersControlReport.reviewsOfAuthoredSubmissionsHidden"
+msgstr "Las revisiones de los envíos de los que usted es autor/a están ocultas."

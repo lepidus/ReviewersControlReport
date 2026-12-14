@@ -14,6 +14,7 @@
 
 import('lib.pkp.classes.plugins.ReportPlugin');
 import('plugins.generic.reviewersControlReport.classes.ReviewersControlReportForm');
+import('plugins.generic.reviewersControlReport.classes.ReviewersControlReportDAO');
 
 class ReviewersControlReportReportPlugin extends ReportPlugin
 {
@@ -79,12 +80,24 @@ class ReviewersControlReportReportPlugin extends ReportPlugin
                 ],
             ],
             'pageTitle' => __('plugins.reports.reviewersControlReport.displayName'),
+            'hiddenReviewsNotice' => $this->getHiddenReviewsNotice($request),
             'reportTypes' => [
                 ReviewersControlReportForm::REPORT_TYPE_REVIEWERS => __('plugins.reports.reviewersControlReport.reportType.reviewers'),
                 ReviewersControlReportForm::REPORT_TYPE_REVIEWS => __('plugins.reports.reviewersControlReport.reportType.reviews'),
             ],
         ]);
         $form->display($request);
+    }
+
+    public function getHiddenReviewsNotice($request): string
+    {
+        $contextId = (int) $request->getContext()->getId();
+        $reviewersControlReportDAO = new ReviewersControlReportDAO();
+        $hiddenSubmissionIds = $reviewersControlReportDAO->getSubmissionIdsHiddenFrom($request->getUser(), $contextId);
+
+        return $reviewersControlReportDAO->hasCompletedReviewsOf($contextId, $hiddenSubmissionIds)
+            ? __('plugins.reports.reviewersControlReport.reviewsOfAuthoredSubmissionsHidden')
+            : '';
     }
 
     /**

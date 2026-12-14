@@ -11,6 +11,7 @@ class ReviewersGridHandler extends GridHandler
 {
     private $contextId;
     private $submissionAccess;
+    private $hiddenSubmissionIds;
 
     public function __construct()
     {
@@ -80,7 +81,12 @@ class ReviewersGridHandler extends GridHandler
         $rangeInfo = $this->getGridRangeInfo($request, $this->getId());
 
         $reviewersControlReportDAO = new ReviewersControlReportDAO();
-        return $reviewersControlReportDAO->getReviewersPage($contextId, $rangeInfo, $this->createFilter((array) $filter));
+        return $reviewersControlReportDAO->getReviewersPage(
+            $contextId,
+            $rangeInfo,
+            $this->createFilter((array) $filter),
+            $this->getSubmissionIdsHiddenFromCurrentUser()
+        );
     }
 
     protected function getFilterForm()
@@ -156,7 +162,8 @@ class ReviewersGridHandler extends GridHandler
         $completedReviews = $reviewersControlReportDAO->getCompletedReviews(
             (int) $this->getContextId(),
             null,
-            (int) ($args['reviewerId'] ?? 0)
+            (int) ($args['reviewerId'] ?? 0),
+            $this->getSubmissionIdsHiddenFromCurrentUser()
         );
         $reviews = $this->getSubmissionAccessOfCurrentUser()->withLinksItCanOpen(
             $reviewersControlReportDAO->getReviewsOfTheGrid($completedReviews)
@@ -173,6 +180,18 @@ class ReviewersGridHandler extends GridHandler
     protected function getPluginTemplate(string $template): string
     {
         return PluginRegistry::getPlugin('generic', 'ReviewersControlReportPlugin')->getTemplateResource($template);
+    }
+
+    public function getSubmissionIdsHiddenFromCurrentUser(): array
+    {
+        if ($this->hiddenSubmissionIds === null) {
+            $this->hiddenSubmissionIds = (new ReviewersControlReportDAO())->getSubmissionIdsHiddenFrom(
+                Application::get()->getRequest()->getUser(),
+                (int) $this->getContextId()
+            );
+        }
+
+        return $this->hiddenSubmissionIds;
     }
 
     public function getSubmissionAccessOfCurrentUser(): RCRSubmissionAccess
